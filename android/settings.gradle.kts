@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "bbok-spike-android"
+rootProject.name = "ppyok-android"
 include(":app")

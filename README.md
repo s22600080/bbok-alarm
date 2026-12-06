@@ -8,13 +8,14 @@
 
 | 경로 | 내용 | 배포 |
 |---|---|---|
-| `android/` | 설계서 10.7 최소 테스트 앱(S1·S4·S2·S5). Android Studio 프로젝트 | GitHub 소스만 |
-| `web/` | 첫 통합 실험 시안, 모바일 시안 (브라우저 모의 실행) | Vercel 정적 사이트 |
+| `android/` | 뾱알림 제품 앱(Play 공개 목표). Android Studio 프로젝트 | GitHub 소스만 |
+| `spike-android/` | 설계서 10.7 실기기 검증용 스파이크 앱(S1·S4·S2·S5) | GitHub 소스만 |
+| `web/` | 시안, 개인정보처리방침, 캐릭터 생성 API(`web/api`) | Vercel 정적 사이트 + 서버 함수 |
 
 ## Android 스파이크 실행
 
-1. Android Studio(Ladybug 2024.2 이상)에서 `android/` 폴더를 연다.
-2. Sync 후 기기에 Run 한다. 자세한 시험 순서는 [android/README.md](android/README.md)를 본다.
+1. Android Studio(Ladybug 2024.2 이상)에서 `android/` 폴더를 연다. 제품 앱의 설명은 [android/README.md](android/README.md)를 본다.
+2. 실기기 검증 시험은 `spike-android/`를 연다. 시험 순서는 [spike-android/README.md](spike-android/README.md)를 본다.
 
 ## 웹 시안 로컬 보기
 

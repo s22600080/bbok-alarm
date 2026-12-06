@@ -17,3 +17,5 @@ captures/
 Thumbs.db
 .vercel/
 node_modules/
+
+.vercel
