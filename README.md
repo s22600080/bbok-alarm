@@ -1,21 +1,31 @@
-# 뾱알림 (Bbok Alarm) — 스파이크와 시안
+# 뾱알림 (Bbok Alarm)
 
-뾱알림은 놓친 알림을 방해되지 않는 순간에 다시 알려 주는 보조 레이어입니다. 이 저장소는 설계서 10.7 기준의 기술 검증 자료와 상호작용 시안을 담습니다.
+뾱알림은 놓친 알림을 방해되지 않는 순간에 다시 알려 주는 보조 레이어입니다. 알림을 받을 때마다 캐릭터가 화면 위에 나타나 알려 주는 인터페이스를 설계하고, 그 기술 검증 자료와 시안을 이 저장소에 담습니다.
 
-> 상태: 개념 설계 단계입니다. Android 스파이크는 아직 실기기에서 검증하지 않았고, PASS를 주장하지 않습니다.
+> **상태**: 개념 설계 단계입니다. Android 스파이크는 아직 실기기에서 검증하지 않았고, PASS를 주장하지 않습니다. 웹 시안은 모의 실행입니다.
 
 ## 구성
 
 | 경로 | 내용 | 배포 |
 |---|---|---|
-| `android/` | 뾱알림 제품 앱(Play 공개 목표). Android Studio 프로젝트 | GitHub 소스만 |
-| `spike-android/` | 설계서 10.7 실기기 검증용 스파이크 앱(S1·S4·S2·S5) | GitHub 소스만 |
-| `web/` | 시안, 개인정보처리방침, 캐릭터 생성 API(`web/api`) | Vercel 정적 사이트 + 서버 함수 |
+| `android/` | 뾱알림 Android 앱 프로젝트 (Android Studio) | GitHub 소스만 |
+| `spike-android/` | 실기기 검증용 스파이크 앱 (S1·S4·S2·S5 시험) | GitHub 소스만 |
+| `web/` | 시안 메인 페이지, 개인정보처리방침, 캐릭터 생성 API(`web/api`) | Vercel 정적 사이트 + 서버 함수 |
+| `web/mockups/` | 프로토타입·모바일 시안 HTML 4종 | Vercel (`/mockups/`) |
+| `docs/` | 설계서 PDF 4종 (보완서 v0.5, 통합 설계서 v0.6.1, v0.7 통합본·정리본) | GitHub 소스만 |
+| `*.zip` | Android 스파이크 압축 패키지 | GitHub 소스만 |
+
+## 설계 기준
+
+- 기준 문서는 `docs/뾱알림 통합 설계서 v0.6.1.pdf`입니다. `뾱알림_통합설계서_v0.7_통합본.pdf`는 v0.6.1과 Android 기술 검증 계획을 합친 전달용 문서이며, 충돌하면 v0.6.1 본문이 우선합니다.
+- 설계서 기준 플랫폼은 Android입니다. iOS는 같은 방식의 오버레이를 전제하지 않고 운영체제 기능을 활용하는 대체 UX를 검토하는 단계입니다.
+- 첫 통합 실험은 S1·S4·S2·S5 시험을 함께 수행합니다. S5는 v0.6.1에 따라 우선순위 1에 포함됩니다.
+- 단계 판정은 개발 게이트, 기능 게이트, 출시 게이트 순서로 진행합니다.
 
 ## Android 스파이크 실행
 
-1. Android Studio(Ladybug 2024.2 이상)에서 `android/` 폴더를 연다. 제품 앱의 설명은 [android/README.md](android/README.md)를 본다.
-2. 실기기 검증 시험은 `spike-android/`를 연다. 시험 순서는 [spike-android/README.md](spike-android/README.md)를 본다.
+1. 제품 앱: Android Studio(Ladybug 2024.2 이상)에서 `android/` 폴더를 엽니다. 자세한 내용은 [android/README.md](android/README.md)를 봅니다.
+2. 실기기 검증: `spike-android/`를 엽니다. 시험 순서는 [spike-android/README.md](spike-android/README.md)를 봅니다.
 
 ## 웹 시안 로컬 보기
 
