@@ -17,7 +17,7 @@ AI 판단, 알림 요약, 개인화, 캘린더 연동은 넣지 않았다.
 
 ## 빌드와 설치
 
-1. Android Studio(Ladybug 2024.2 이상)에서 이 폴더(`bbok-spike-android`)를 연다.
+1. Android Studio(Ladybug 2024.2 이상)에서 이 폴더(`spike-android/`)를 연다.
 2. Sync를 기다린다. Gradle wrapper가 없다고 나오면 Studio 번들 Gradle로 진행한다.
 3. Android 기기에 Run 한다. minSdk 26, targetSdk 35.
 4. Android 13 이상 사이드로드 기기는 앱 정보 → ⋮ → 제한된 설정 허용을 먼저 누른다. 알림 접근이 막히는 경우가 있다.
