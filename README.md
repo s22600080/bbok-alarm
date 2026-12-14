@@ -11,8 +11,10 @@
 | `android/` | 뾱알림 Android 앱 프로젝트 (Android Studio) | GitHub 소스만 |
 | `spike-android/` | 실기기 검증용 스파이크 앱 (S1·S4·S2·S5 시험) | GitHub 소스만 |
 | `web/` | 시안 메인 페이지, 개인정보처리방침, 캐릭터 생성 API(`web/api`) | Vercel 정적 사이트 + 서버 함수 |
-| `web/mockups/` | 프로토타입·모바일 시안 HTML 4종 | Vercel (`/mockups/`) |
+| `web/mockups/` | 시안 모음 `index.html`과 시안 HTML (실험·모바일·프로토타입 4종, 한글 이름 사본 2종 포함) | Vercel (`/mockups/`) |
 | `docs/` | 설계서 PDF 4종 (보완서 v0.5, 통합 설계서 v0.6.1, v0.7 통합본·정리본) | GitHub 소스만 |
+
+`*.zip`은 `.gitignore`로 추적에서 제외합니다. 예전 스파이크 압축 파일 3개는 저장소에 올리지 않으며, 과거 커밋 이력에는 남아 있습니다(이력은 재작성하지 않습니다).
 
 ## 설계 기준
 
@@ -28,12 +30,12 @@
 
 ## 웹 시안 로컬 보기
 
-`web/index.html`을 브라우저로 열면 됩니다. 시안은 CDN의 React, Tailwind, Lucide를 불러오므로 인터넷 연결이 필요합니다.
+`web/index.html`은 외부 CDN 없이 열립니다. 다만 `/privacy.html`, `/mockups/` 링크는 절대 경로라 로컬에서는 깨집니다. 전체 링크는 https://bbok-alarm.vercel.app 에서 확인합니다. `web/mockups/`의 시안 HTML은 CDN의 React, Tailwind, Lucide를 불러오므로 인터넷 연결이 필요합니다.
 
 ## 주의
 
 - 웹 시안은 모의 실행입니다. 실제 권한 요청, 알림 수집, 다른 앱 위 표시, 금융·보안 앱 충돌은 Android 실기기에서만 검증할 수 있습니다.
 - 시안의 알림 내용과 인물 이름은 모두 가상의 데이터입니다.
 - 이 저장소에는 개인 알림 데이터, 계정 정보, 비밀 키를 넣지 않습니다.
+- 2026-12-14 점검 시점에 Vercel 프로젝트에는 환경 변수가 하나도 없어서 `IMAGE_API_KEY`가 없습니다. 그래서 캐릭터 생성 API는 503을 돌려주고 앱은 기본 캐릭터를 씁니다.
 - 캐릭터 생성 API(`web/api/character.js`)는 유료 이미지 API를 부르므로, 선택지 48가지 결과를 메모리에 캐시하고 IP당 분당 5회로 제한합니다. 이 제한은 서버리스 인스턴스별 '최선 노력' 방식입니다. 공개 배포에서 비용을 확실히 막으려면 Vercel의 Firewall/Rate Limiting이나 공유 저장소 기반 제한을 추가하세요.
-- 예전 스파이크 압축 파일(zip 3개)은 `spike-android/`·`android/`의 구버전 사본이라 제거했습니다. 필요하면 git 이력에서 복원할 수 있습니다.
