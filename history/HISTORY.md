@@ -60,4 +60,4 @@
 
 ## 옛 저장소
 
-- [ppyok-spike](https://github.com/s22600080/ppyok-spike) → 합친 뒤 `spike-ppyok/`에서 같은 기록을 볼 수 있습니다.
+합친 옛 저장소(`ppyok-spike`)는 삭제했고, 내용은 `spike-ppyok/`에서 볼 수 있습니다. 합칠 때 이력을 다시 써서 커밋 해시는 원본과 다릅니다. 커밋 제목과 작성 시각은 그대로입니다.
