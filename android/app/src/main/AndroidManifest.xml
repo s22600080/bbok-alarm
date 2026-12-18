@@ -32,6 +32,12 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".CharacterActivity" android:exported="false" />
+        <activity
+            android:name=".AiMakeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".AlarmListener"
             android:exported="true"

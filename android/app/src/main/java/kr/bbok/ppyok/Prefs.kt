@@ -58,4 +58,10 @@ object Prefs {
     fun setStyle(c: Context, style: CharacterStyle) {
         sp(c).edit().putString("style", style.toJson()).apply()
     }
+
+    fun gallery(c: Context): String? = sp(c).getString("gallery", null)
+
+    fun setGallery(c: Context, json: String) {
+        sp(c).edit().putString("gallery", json).apply()
+    }
 }

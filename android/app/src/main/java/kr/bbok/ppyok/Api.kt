@@ -16,7 +16,8 @@ import java.net.URL
  */
 object Api {
     sealed class Outcome {
-        data class Generated(val style: CharacterStyle, val remaining: Int) : Outcome()
+        /** 받은 그림은 Gallery.PENDING 파일에 있다. 사용자가 고르기 전까지는 모음에 넣지 않는다. */
+        data class Generated(val remaining: Int) : Outcome()
         data class Failed(val message: String) : Outcome()
     }
 
@@ -55,19 +56,19 @@ object Api {
         runCatching { JSONObject(body).optString("error") }.getOrDefault("")
 
     /** AI 캐릭터를 만든다. 실패하면 이유를 담아 돌려주고, 호출한 쪽은 지금 캐릭터를 그대로 쓴다. */
-    fun generate(c: Context, description: String, art: String, style: CharacterStyle, onDone: (Outcome) -> Unit) {
+    fun generate(c: Context, description: String, art: String, onDone: (Outcome) -> Unit) {
         val app = c.applicationContext
         Thread {
             val outcome = try {
-                generateBlocking(app, description, art, style)
+                generateBlocking(app, description, art)
             } catch (e: Exception) {
-                Outcome.Failed("서버에 연결하지 못했어요. 지금 캐릭터를 그대로 씁니다.")
+                Outcome.Failed("서버에 연결하지 못했어요. 지금 캐릭터는 그대로예요.")
             }
             Handler(Looper.getMainLooper()).post { onDone(outcome) }
         }.start()
     }
 
-    private fun generateBlocking(app: Context, description: String, art: String, style: CharacterStyle): Outcome {
+    private fun generateBlocking(app: Context, description: String, art: String): Outcome {
         val payload = JSONObject()
             .put("description", description)
             .put("style", art)
@@ -81,28 +82,28 @@ object Api {
             200 -> {
                 val json = JSONObject(reply.body)
                 val png = Base64.decode(json.getString("imageBase64"), Base64.DEFAULT)
-                val tmp = File(app.filesDir, "character.png.tmp")
+                val tmp = File(app.filesDir, Gallery.PENDING + ".tmp")
                 tmp.writeBytes(png)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(tmp.path, bounds)
-                if (bounds.outWidth <= 0 || !tmp.renameTo(File(app.filesDir, "character.png"))) {
+                if (bounds.outWidth <= 0 || !tmp.renameTo(File(app.filesDir, Gallery.PENDING))) {
                     tmp.delete()
-                    Outcome.Failed("받은 그림을 저장하지 못했어요. 지금 캐릭터를 그대로 씁니다.")
+                    Outcome.Failed("받은 그림을 저장하지 못했어요. 지금 캐릭터는 그대로예요.")
                 } else {
-                    Outcome.Generated(style.copy(imageFile = "character.png"), json.optInt("aiRemaining", -1))
+                    Outcome.Generated(json.optInt("aiRemaining", -1))
                 }
             }
             429 -> Outcome.Failed(
                 if (errorCode(reply.body) == "quota_exceeded") {
-                    "오늘 새로 만들 수 있는 횟수를 모두 썼어요. 내일 다시 해 보세요."
+                    "오늘 만들 수 있는 3번을 모두 썼어요. 내일 다시 해 보세요."
                 } else {
                     "이미 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요."
                 }
             )
             400 -> Outcome.Failed("설명은 2자 이상 100자 이하로, 글자만 적어 주세요.")
             422 -> Outcome.Failed("이 설명으로는 만들 수 없어요. 다른 말로 적어 주세요. 횟수는 쓰지 않았어요.")
-            503 -> Outcome.Failed("AI 캐릭터 서버가 아직 준비되지 않았어요. 지금 캐릭터를 그대로 씁니다.")
-            else -> Outcome.Failed("서버에서 만들지 못했어요. 지금 캐릭터를 그대로 씁니다.")
+            503 -> Outcome.Failed("AI 캐릭터 서버가 아직 준비되지 않았어요. 지금 캐릭터는 그대로예요.")
+            else -> Outcome.Failed("서버에서 만들지 못했어요. 지금 캐릭터는 그대로예요.")
         }
     }
 
