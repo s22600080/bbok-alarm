@@ -36,7 +36,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     moderationUrl: env.MODERATION_URL || 'https://api.openai.com/v1/moderations',
     upstreamTimeoutMs: int(env.UPSTREAM_TIMEOUT_MS, 90_000),
     aiDailyQuota: int(env.AI_DAILY_QUOTA, 3),
-    globalDailyCap: int(env.GLOBAL_DAILY_CAP, 300),
+    globalDailyCap: int(env.GLOBAL_DAILY_CAP, 100),
     registerPerIpHour: int(env.REGISTER_PER_IP_HOUR, 10),
     trustProxy: env.TRUST_PROXY === '1',
     deviceRetentionDays: int(env.DEVICE_RETENTION_DAYS, 180),

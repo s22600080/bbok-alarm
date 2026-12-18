@@ -3,7 +3,15 @@
 자동으로 못 하는 것들을 순서대로 적었습니다. 위에서부터 하면 됩니다.
 
 ## 1. 서버
-- [ ] 서버를 올린다 ([server/README.md](../server/README.md), 루트의 `fly.toml`은 Fly.io용 시작점).
+- [ ] Fly.io에 올린다(루트의 `fly.toml`에 하루 상한 100장이 이미 들어 있음). 저장소 루트에서:
+```bash
+fly auth signup            # 처음이면. 카드 등록이 필요할 수 있음
+fly launch --no-deploy --copy-config   # 앱 이름이 겹치면 fly.toml의 app을 바꾸기
+fly volumes create ppyok_data --size 1 --region nrt
+fly secrets set IMAGE_API_KEY=<OpenAI 키>   # 키는 채팅이나 저장소에 붙여 넣지 말 것
+fly deploy
+fly scale count 1          # SQLite 볼륨은 머신 1대에만 붙음
+```
 - [ ] 서버 환경 변수: `IMAGE_PROVIDER=openai`, `IMAGE_API_KEY`, `GLOBAL_DAILY_CAP`(하루 최대 비용 = 그림 한 장 값 × 이 숫자, 꼭 정하기), 필요하면 `IMAGE_QUALITY=low`. 키 없이도 서버는 뜨지만 AI 생성은 503.
 - [ ] 배포한 주소로 확인: `curl https://<도메인>/healthz`, `https://<도메인>/privacy.html`
 - [ ] `POST /v1/devices`를 같은 IP에서 `REGISTER_PER_IP_HOUR`+1번 불러 429가 나는지 확인 (프록시 뒤에서 `TRUST_PROXY` 설정이 맞는지 검증)

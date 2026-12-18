@@ -11,6 +11,7 @@ primary_region = "nrt"
 [env]
   PORT = "8080"
   IMAGE_PROVIDER = "openai"  # IMAGE_API_KEY가 없으면 AI 생성만 503
+  GLOBAL_DAILY_CAP = "100"   # 하루 최대 비용 = 그림 한 장 값 × 100
   TRUST_PROXY = "1"          # Fly 프록시 뒤에 있으므로 켠다. 배포 후 IP별 제한이 동작하는지 확인
 
 [mounts]
