@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "kr.bbok.ppyok"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "kr.bbok.ppyok"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "CHARACTER_API_URL", "\"https://bbok-alarm.vercel.app/api/character\"")
@@ -22,8 +22,22 @@ android {
         buildConfig = true
     }
 
+    // 서명 정보는 저장소에 넣지 않는다. ~/.gradle/gradle.properties 또는 환경 변수로 준다.
+    val storeFilePath = (findProperty("PPYOK_STORE_FILE") as String?) ?: System.getenv("PPYOK_STORE_FILE")
+    signingConfigs {
+        if (storeFilePath != null) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = (findProperty("PPYOK_STORE_PASSWORD") as String?) ?: System.getenv("PPYOK_STORE_PASSWORD")
+                keyAlias = (findProperty("PPYOK_KEY_ALIAS") as String?) ?: System.getenv("PPYOK_KEY_ALIAS")
+                keyPassword = (findProperty("PPYOK_KEY_PASSWORD") as String?) ?: System.getenv("PPYOK_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }

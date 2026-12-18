@@ -20,6 +20,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : Activity() {
 
@@ -50,7 +52,14 @@ class MainActivity : Activity() {
         characterBox = column(root)
         textView(root, "설정", 16f, bold = true)
         settingsBox = column(root)
-        setContentView(ScrollView(this).apply { addView(root) })
+        // targetSdk 35+는 화면이 상태 표시줄·내비게이션 막대 밑까지 그려지므로 그만큼 비워 둔다.
+        val scroll = ScrollView(this).apply { addView(root) }
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        setContentView(scroll)
         if (!Prefs.onboarded(this)) showOnboarding()
     }
 
