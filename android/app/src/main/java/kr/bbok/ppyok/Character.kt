@@ -6,49 +6,33 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.RectF
 import android.view.View
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.min
 
-/** 캐릭터 설정. imageFile이 있으면 서버에서 만든 그림을, 없으면 기기에서 그리는 기본 캐릭터를 쓴다. */
+/**
+ * 캐릭터 설정. imageFile이 있으면 AI가 그린 그림을, 없으면 파츠를 겹쳐 기기에서 그린다.
+ * 예전 버전(color·mood·accessory)으로 저장된 값은 읽을 때 파츠로 옮긴다.
+ */
 data class CharacterStyle(
-    val color: String,
-    val mood: String,
-    val accessory: String,
+    val parts: Parts = Parts.DEFAULT,
     val imageFile: String? = null
 ) {
     fun toJson(): String = JSONObject()
-        .put("color", color)
-        .put("mood", mood)
-        .put("accessory", accessory)
+        .put("parts", parts.toJson())
         .put("imageFile", imageFile ?: JSONObject.NULL)
         .toString()
 
     companion object {
-        val COLORS: Map<String, Int> = linkedMapOf(
-            "lilac" to 0xFFC6B2E7.toInt(),
-            "sage" to 0xFFB7C8A1.toInt(),
-            "peach" to 0xFFE9BD9F.toInt(),
-            "sky" to 0xFFA9CBE8.toInt()
-        )
-        val MOODS = listOf("happy", "surprised", "calm")
-        val ACCESSORIES = listOf("none", "ear", "sparkle", "bow")
-
-        private val DEFAULT = CharacterStyle("lilac", "happy", "sparkle")
-
         fun fromJson(s: String?): CharacterStyle {
-            if (s == null) return DEFAULT
+            if (s == null) return CharacterStyle()
             return runCatching {
                 val j = JSONObject(s)
-                CharacterStyle(
-                    color = j.getString("color"),
-                    mood = j.getString("mood"),
-                    accessory = j.getString("accessory"),
-                    imageFile = if (j.isNull("imageFile")) null else j.getString("imageFile")
-                )
-            }.getOrDefault(DEFAULT)
+                val parts = if (j.has("parts")) Parts.fromJson(j.getJSONObject("parts"))
+                else Parts.fromLegacy(j.optString("color", "lilac"), j.optString("mood", "happy"), j.optString("accessory", "sparkle"))
+                CharacterStyle(parts, if (j.isNull("imageFile")) null else j.optString("imageFile").ifEmpty { null })
+            }.getOrDefault(CharacterStyle())
         }
     }
 }
@@ -74,47 +58,34 @@ class CharacterView(context: Context, style: CharacterStyle) : View(context) {
             canvas.drawBitmap(bmp, null, Rect(0, 0, width, height), paint)
             return
         }
-        val cx = width / 2f
-        val cy = height / 2f
-        val r = min(width, height) * 0.36f
-        val body = CharacterStyle.COLORS[look.color] ?: 0xFFC6B2E7.toInt()
+        // 머리 위 장식이 그림 칸 위로 삐져나오는 만큼 비워 두고 조금 작게 그린다.
+        val box = min(width, height).toFloat()
+        val size = box * 0.84f
+        canvas.save()
+        canvas.translate((width - size) / 2f, (height - size) / 2f + box * 0.04f)
+        PartsRenderer.draw(canvas, look.parts, size)
+        canvas.restore()
+    }
+}
 
-        paint.style = Paint.Style.FILL
-        if (look.accessory == "ear") {
-            paint.color = body
-            canvas.drawCircle(cx - r * 0.75f, cy - r * 0.75f, r * 0.38f, paint)
-            canvas.drawCircle(cx + r * 0.75f, cy - r * 0.75f, r * 0.38f, paint)
-        }
-        paint.color = body
-        canvas.drawCircle(cx, cy, r, paint)
+/** 파츠 하나를 고르는 칸의 그림. 눈이면 얼굴, 모자면 머리 위처럼 그 파츠가 잘 보이는 곳만 확대해 보여 준다. */
+class PartTileView(context: Context, private val parts: Parts, private val cat: String) : View(context) {
+    // 시안과 같은 값(77칸 기준): [그림 크기, 왼쪽, 위쪽]
+    private val crop: FloatArray = when (cat) {
+        "eyes", "mouth", "cheeks", "face" -> floatArrayOf(150f, -36.5f, -46.5f)
+        "ears", "top" -> floatArrayOf(100f, -11.5f, 18.5f)
+        "neck" -> floatArrayOf(120f, -21.5f, -57.5f)
+        "sticker" -> floatArrayOf(170f, -86f, -29.5f)
+        else -> floatArrayOf(66f, 5.5f, 5.5f)
+    }
 
-        when (look.accessory) {
-            "sparkle" -> {
-                paint.color = 0xFFFFFFFF.toInt()
-                canvas.drawCircle(cx + r * 0.95f, cy - r * 0.95f, r * 0.14f, paint)
-            }
-            "bow" -> {
-                paint.color = 0xFFD887A3.toInt()
-                canvas.drawCircle(cx - r * 0.1f, cy - r * 0.95f, r * 0.2f, paint)
-            }
-        }
-
-        paint.color = 0xFF473A51.toInt()
-        canvas.drawCircle(cx - r * 0.35f, cy - r * 0.1f, r * 0.09f, paint)
-        canvas.drawCircle(cx + r * 0.35f, cy - r * 0.1f, r * 0.09f, paint)
-
-        val line = Paint(paint).apply {
-            this.style = Paint.Style.STROKE
-            strokeWidth = r * 0.08f
-            strokeCap = Paint.Cap.ROUND
-        }
-        when (look.mood) {
-            "surprised" -> canvas.drawCircle(cx, cy + r * 0.35f, r * 0.1f, paint)
-            "calm" -> canvas.drawLine(cx - r * 0.15f, cy + r * 0.3f, cx + r * 0.15f, cy + r * 0.3f, line)
-            else -> canvas.drawArc(
-                RectF(cx - r * 0.2f, cy + r * 0.15f, cx + r * 0.2f, cy + r * 0.55f),
-                0f, 180f, false, line
-            )
-        }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val k = width / 77f
+        canvas.save()
+        canvas.clipRect(0, 0, width, height)
+        canvas.translate(crop[1] * k, crop[2] * k)
+        PartsRenderer.draw(canvas, parts, crop[0] * k)
+        canvas.restore()
     }
 }

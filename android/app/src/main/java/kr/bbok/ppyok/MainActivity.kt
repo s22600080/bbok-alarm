@@ -276,21 +276,7 @@ class MainActivity : Activity() {
     }
 
     private fun showOnboarding() {
-        AlertDialog.Builder(this)
-            .setTitle("뾱알림을 시작하기 전에")
-            .setMessage(
-                "· 알림 접근 권한으로 다른 앱의 알림을 읽습니다.\n" +
-                    "· 다른 앱 위에 캐릭터와 알림 목록을 띄웁니다.\n" +
-                    "· 사용 기록 접근은 금융·보안 앱에서 캐릭터를 숨기는 데만 씁니다.\n" +
-                    "· 받은 알림은 이 기기 안에서 암호화해 최대 7일 보관합니다.\n" +
-                    "· 알림 내용은 서버나 외부로 보내지 않습니다. AI 캐릭터를 만들 때만, 내가 적은 캐릭터 설명과 익명 번호가 서버로 갑니다.\n" +
-                    "· 원래 앱의 알림은 그대로 두고, 언제든 뾱알림에서 지울 수 있습니다.\n" +
-                    "· 금융·보안 앱의 알림은 내용을 저장하지 않습니다."
-            )
-            .setPositiveButton("동의하고 시작") { _, _ -> Prefs.setOnboarded(this); refresh() }
-            .setNegativeButton("나중에") { _, _ -> toast("동의하기 전에는 알림을 읽지 않아요") }
-            .setCancelable(false)
-            .show()
+        startActivity(Intent(this, OnboardingActivity::class.java))
     }
 
     // ---- 도우미 ----

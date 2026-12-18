@@ -13,8 +13,6 @@ import android.widget.TextView
 /** 내 캐릭터 고르기: 기본 캐릭터, AI로 만든 캐릭터 모음, 간단하게 꾸미기. */
 class CharacterActivity : Activity() {
 
-    private var simpleOpen = false
-
     override fun onResume() {
         super.onResume()
         render()
@@ -93,41 +91,25 @@ class CharacterActivity : Activity() {
                 root.addView(Ui.text(this, null, "길게 누르면 지울 수 있어요", 12f, Ui.MUTED).apply { setPadding(0, d(6), 0, 0) })
             }
 
-            // 간단하게 꾸미기 (AI 없이)
-            val simple = LinearLayout(this).apply {
+            // 직접 꾸미기 (AI 없이)
+            val decorate = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(d(16), 0, d(16), 0)
                 background = Ui.round(this@CharacterActivity, Ui.CARD, 22)
                 layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, d(68)).apply { topMargin = d(20) }
-                setOnClickListener { simpleOpen = !simpleOpen; render() }
+                setOnClickListener { startActivity(Intent(this@CharacterActivity, DecorateActivity::class.java)) }
             }
-            val sc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = Ui.lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-            Ui.text(this, sc, "간단하게 꾸미기", 16f, bold = true)
-            Ui.text(this, sc, "AI 없이 색·표정·장식을 골라요", 13f, Ui.MUTED)
-            simple.addView(sc)
-            simple.addView(Ui.text(this, null, if (simpleOpen) "︿" else "﹀", 16f, Ui.MUTED))
-            root.addView(simple)
-            if (simpleOpen) {
-                val box = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
-                }
-                Ui.text(this, box, "지금: 색 ${colorName(base.color)} · 표정 ${moodName(base.mood)} · 장식 ${accessoryName(base.accessory)}", 13f, Ui.MUTED)
-                box.addView(Ui.softButton(this, "색 바꾸기") { choose(base.copy(color = next(CharacterStyle.COLORS.keys.toList(), base.color))) }.spaced())
-                box.addView(Ui.softButton(this, "표정 바꾸기") { choose(base.copy(mood = next(CharacterStyle.MOODS, base.mood))) }.spaced())
-                box.addView(Ui.softButton(this, "장식 바꾸기") { choose(base.copy(accessory = next(CharacterStyle.ACCESSORIES, base.accessory))) }.spaced())
-                root.addView(box)
-            }
+            val dc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = Ui.lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+            Ui.text(this, dc, "직접 꾸미기", 16f, bold = true)
+            Ui.text(this, dc, "AI 없이 파츠를 골라 조합해요", 13f, Ui.MUTED)
+            decorate.addView(dc)
+            decorate.addView(Ui.text(this, null, "›", 22f, Ui.MUTED))
+            root.addView(decorate)
 
             root.addView(Ui.space(this, 24))
             root.addView(Ui.primaryButton(this, "AI로 새 캐릭터 만들기") { openMake() })
         }
-    }
-
-    private fun <T : View> T.spaced(): T {
-        layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
-        return this
     }
 
     private fun tile(e: Gallery.Entry, selected: Boolean, style: CharacterStyle): View {
@@ -200,19 +182,5 @@ class CharacterActivity : Activity() {
             }
             .setNegativeButton("취소", null)
             .show()
-    }
-
-    private fun <T> next(list: List<T>, current: T): T = list[(list.indexOf(current) + 1) % list.size]
-
-    private fun colorName(key: String) = when (key) {
-        "lilac" -> "라일락"; "sage" -> "세이지"; "peach" -> "살구"; else -> "하늘"
-    }
-
-    private fun moodName(key: String) = when (key) {
-        "surprised" -> "놀람"; "calm" -> "차분"; else -> "반가움"
-    }
-
-    private fun accessoryName(key: String) = when (key) {
-        "ear" -> "귀"; "sparkle" -> "반짝임"; "bow" -> "리본"; else -> "없음"
     }
 }
