@@ -24,7 +24,6 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : Activity() {
 
     companion object {
-        private const val PRIVACY_URL = "https://bbok-alarm.vercel.app/privacy.html"
     }
 
     private lateinit var status: TextView
@@ -207,7 +206,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
         button(settingsBox, "개인정보처리방침 보기") {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL)))
         }
         button(settingsBox, "저장된 알림 모두 지우기") { confirmDeleteAll() }
         button(settingsBox, "서버에 있는 내 데이터 지우기") { confirmDeleteServerData() }
