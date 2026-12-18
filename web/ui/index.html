@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>뾱알림 화면 시안</title>
+  <meta name="description" content="뾱알림 Android 앱의 새 화면 디자인 시안입니다. 홈, 다른 앱 위의 캐릭터, AI로 캐릭터 만들기, 직접 꾸미기.">
+  <style>
+    body { margin: 0; background: #FBF7F0; color: #2B2433; font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif; line-height: 1.7; }
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { font-size: 28px; letter-spacing: -.03em; margin: 0 0 8px; }
+    h2 { font-size: 19px; margin: 44px 0 12px; }
+    .lead { margin: 0 0 8px; color: #4a4254; }
+    .note { font-size: 13px; color: #6B6275; margin: 0 0 8px; }
+    .back { font-size: 14px; color: #4B33A8; text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 28px 20px; }
+    figure { margin: 0; }
+    img { display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid #E4DDF3; box-shadow: 0 6px 24px rgba(75, 51, 168, .08); background: #fff; }
+    figcaption { margin-top: 10px; font-size: 13px; color: #6B6275; }
+    figcaption strong { display: block; font-size: 15px; color: #2B2433; }
+    figcaption span { display: block; }
+    .wide img { max-width: 690px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">&larr; 뾱알림 소개</a>
+    <h1>뾱알림 화면 시안</h1>
+    <p class="lead">다른 앱 위에 캐릭터가 나타나고, 누르면 받은 알림이 열려요. 캐릭터는 기본 캐릭터를 그대로 써도 되고, 말로 설명해서 AI로 만들거나 직접 꾸며도 돼요.</p>
+    <p class="note">디자인 시안이라 실제 앱 화면과 조금 다를 수 있어요. AI 결과 화면의 그림은 설명을 위한 예시예요. 앱은 아직 Google Play에 공개되지 않았어요.</p>
+
+    <h2>화면</h2>
+    <div class="grid">
+      <figure><img src="/ui/main.webp" width="292" height="633" loading="lazy" alt="홈 화면 시안"><figcaption><strong>홈</strong><span>놓친 알림 수와 최근 알림. 캐릭터가 알림 수를 들고 있어요.</span></figcaption></figure>
+      <figure><img src="/ui/overlay.webp" width="292" height="633" loading="lazy" alt="다른 앱 위의 뾱 화면 시안"><figcaption><strong>다른 앱 위의 뾱</strong><span>다른 앱을 쓰는 중에 캐릭터가 나타나고, 누르면 받은 알림 목록이 열려요.</span></figcaption></figure>
+      <figure><img src="/ui/permissions.webp" width="292" height="633" loading="lazy" alt="처음 시작 화면 시안"><figcaption><strong>처음 시작</strong><span>필요한 권한을 한 번에 하나씩, 왜 필요한지와 함께 안내해요.</span></figcaption></figure>
+      <figure><img src="/ui/mychar.webp" width="292" height="633" loading="lazy" alt="내 캐릭터 화면 시안"><figcaption><strong>내 캐릭터</strong><span>기본 캐릭터, AI로 만든 캐릭터, 직접 꾸미기 중에서 골라요.</span></figcaption></figure>
+      <figure><img src="/ui/aimake.webp" width="292" height="633" loading="lazy" alt="AI로 만들기 화면 시안"><figcaption><strong>AI로 만들기</strong><span>원하는 모습을 말로 적으면 AI가 그려 줘요. 하루 3번.</span></figcaption></figure>
+      <figure><img src="/ui/airesult.webp" width="292" height="633" loading="lazy" alt="AI 결과 화면 시안"><figcaption><strong>AI 결과</strong><span>결과를 확인하고 다른 앱 위에서 어떻게 보일지 미리 봐요.</span></figcaption></figure>
+      <figure><img src="/ui/editor.webp" width="292" height="633" loading="lazy" alt="직접 꾸미기 화면 시안"><figcaption><strong>직접 꾸미기</strong><span>AI 없이 모양, 얼굴, 머리, 꾸미기, 색, 스티커를 골라 조합해요.</span></figcaption></figure>
+      <figure><img src="/ui/colors.webp" width="292" height="633" loading="lazy" alt="직접 꾸미기: 색 화면 시안"><figcaption><strong>직접 꾸미기: 색</strong><span>12가지 기본 색에 색조와 진하기를 더해 마음대로 맞춰요.</span></figcaption></figure>
+      <figure><img src="/ui/stickers.webp" width="292" height="633" loading="lazy" alt="직접 꾸미기: 스티커 화면 시안"><figcaption><strong>직접 꾸미기: 스티커</strong><span>스티커를 끌어서 위치를 옮기고 크기와 기울기를 바꿔요.</span></figcaption></figure>
+    </div>
+
+    <h2>직접 꾸미기 조합 예시</h2>
+    <p class="note">파츠를 조합해 열 억 가지가 넘는 모습을 만들 수 있어요. 아래는 그중 12가지 예시예요.</p>
+    <div class="wide"><img src="/ui/samples.webp" width="690" height="765" loading="lazy" alt="직접 꾸미기로 만든 캐릭터 12가지 예시"></div>
+  </main>
+</body>
+</html>
