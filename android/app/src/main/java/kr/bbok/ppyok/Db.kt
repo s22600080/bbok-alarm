@@ -99,8 +99,24 @@ object Inbox {
         return db.insert("items", null, values)
     }
 
+    /** 7일이 지난 기록을 지운다. 새 알림이 없어도 목록을 열 때마다 불러서 보관 기간을 지킨다. */
+    @Synchronized
+    fun purgeExpired(c: Context) {
+        open(c).delete("items", "posted < ?", arrayOf((System.currentTimeMillis() - RETENTION_MS).toString()))
+    }
+
+    /** 원래 앱에서 알림이 처리되어 사라졌을 때 인박스의 같은 항목을 완료로 바꾼다. */
+    @Synchronized
+    fun markDoneByKey(c: Context, key: String) {
+        open(c).update(
+            "items", ContentValues().apply { put("state", DONE) },
+            "key_hash = ? AND state != ?", arrayOf(hash(key), DONE)
+        )
+    }
+
     @Synchronized
     fun list(c: Context, limit: Int = 50): List<Item> {
+        purgeExpired(c)
         val out = ArrayList<Item>()
         open(c).query(
             "items", null, "state != ?", arrayOf(DONE), null, null, "posted DESC", limit.toString()

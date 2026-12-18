@@ -27,6 +27,18 @@ object Prefs {
         sp(c).edit().putStringSet("blocked", next).apply()
     }
 
+    fun unblock(c: Context, pkg: String) {
+        sp(c).edit().putStringSet("blocked", blocked(c) - pkg).apply()
+    }
+
+    fun addSecure(c: Context, pkg: String) {
+        sp(c).edit().putStringSet("secure_extra", extraSecure(c) + pkg).apply()
+    }
+
+    fun removeSecure(c: Context, pkg: String) {
+        sp(c).edit().putStringSet("secure_extra", extraSecure(c) - pkg).apply()
+    }
+
     fun extraSecure(c: Context): Set<String> =
         HashSet(sp(c).getStringSet("secure_extra", emptySet()) ?: emptySet())
 

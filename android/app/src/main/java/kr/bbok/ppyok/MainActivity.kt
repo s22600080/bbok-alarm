@@ -1,6 +1,5 @@
 package kr.bbok.ppyok
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -10,7 +9,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -26,7 +24,6 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : Activity() {
 
     companion object {
-        private const val REQ_POST = 1
         private const val PRIVACY_URL = "https://bbok-alarm.vercel.app/privacy.html"
     }
 
@@ -106,7 +103,14 @@ class MainActivity : Activity() {
             button(row, "앱 끄기") {
                 Prefs.block(this, item.pkg)
                 Inbox.deleteByPkg(this, item.pkg)
-                toast("이 앱의 알림은 더 받지 않아요")
+                toast("이 앱의 알림은 더 받지 않아요. 설정에서 다시 켤 수 있어요")
+            }
+            val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            card.addView(row2)
+            button(row2, "금융·보안 앱으로 지정") {
+                Prefs.addSecure(this, item.pkg)
+                Inbox.deleteByPkg(this, item.pkg)
+                toast("이 앱의 알림은 내용을 저장하지 않아요")
             }
         }
     }
@@ -126,15 +130,15 @@ class MainActivity : Activity() {
         )
         button(characterBox, "색 바꾸기") {
             val nextColor = next(CharacterStyle.COLORS.keys.toList(), style.color)
-            Prefs.setStyle(this, style.copy(color = nextColor, imageFile = null))
+            applyStyle(style.copy(color = nextColor, imageFile = null))
         }
         button(characterBox, "표정 바꾸기") {
             val nextMood = next(CharacterStyle.MOODS, style.mood)
-            Prefs.setStyle(this, style.copy(mood = nextMood, imageFile = null))
+            applyStyle(style.copy(mood = nextMood, imageFile = null))
         }
         button(characterBox, "장식 바꾸기") {
             val nextAccessory = next(CharacterStyle.ACCESSORIES, style.accessory)
-            Prefs.setStyle(this, style.copy(accessory = nextAccessory, imageFile = null))
+            applyStyle(style.copy(accessory = nextAccessory, imageFile = null))
         }
         button(characterBox, "AI로 새로 만들기") { makeAi(style) }
         textView(
@@ -150,27 +154,50 @@ class MainActivity : Activity() {
             if (result == null) {
                 toast("서버에서 만들지 못했어요. 기본 캐릭터를 그대로 씁니다.")
             } else {
-                Prefs.setStyle(this, result)
+                applyStyle(result)
             }
             refresh()
         }
     }
 
+    private fun applyStyle(style: CharacterStyle) {
+        Prefs.setStyle(this, style)
+        Overlay.restyle(this)
+    }
+
+    /** 첫 실행 안내에 동의하기 전에는 권한 화면으로 보내지 않는다. 동의했으면 권한마다 쓰임새를 먼저 알린다. */
+    private fun disclose(title: String, message: String, action: () -> Unit) {
+        if (!Prefs.onboarded(this)) {
+            showOnboarding()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("계속") { _, _ -> action() }
+            .setNegativeButton("취소") { _, _ -> }
+            .show()
+    }
+
     private fun renderSettings() {
         settingsBox.removeAllViews()
         button(settingsBox, "알림 접근 설정 열기") {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            disclose(
+                "알림 접근",
+                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 서버로 보내지 않습니다. 금융·보안 앱은 제목과 본문을 저장하지 않습니다."
+            ) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         }
         button(settingsBox, "다른 앱 위에 표시 허용하기") {
-            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            disclose(
+                "다른 앱 위에 표시",
+                "중요한 알림이 오면 다른 앱 화면 위에 캐릭터와 받은 알림 목록을 띄우기 위해 사용합니다."
+            ) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
         }
         button(settingsBox, "사용 기록 접근 허용하기 (금융 앱에서 캐릭터 자동 숨김)") {
-            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        }
-        button(settingsBox, "알림 표시 권한 요청 (Android 13 이상)") {
-            if (Build.VERSION.SDK_INT >= 33) {
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_POST)
-            }
+            disclose(
+                "사용 기록 접근",
+                "지금 화면 앞에 있는 앱이 무엇인지 확인해서, 금융·보안 앱이 앞에 있을 때 캐릭터를 숨기기 위해서만 사용합니다. 허용하지 않으면 캐릭터가 금융·보안 앱 위에도 표시됩니다. 사용 기록은 저장하거나 보내지 않습니다."
+            ) { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         }
         button(settingsBox, "캐릭터 표시: ${if (Prefs.overlayOn(this)) "켜짐" else "꺼짐"}") {
             val on = !Prefs.overlayOn(this)
@@ -184,6 +211,12 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
         }
         button(settingsBox, "저장된 알림 모두 지우기") { confirmDeleteAll() }
+        for (pkg in Prefs.blocked(this).sorted()) {
+            button(settingsBox, "알림 다시 받기: ${Classifier.label(this, pkg)}") { Prefs.unblock(this, pkg) }
+        }
+        for (pkg in Prefs.extraSecure(this).sorted()) {
+            button(settingsBox, "금융·보안 앱 지정 해제: ${Classifier.label(this, pkg)}") { Prefs.removeSecure(this, pkg) }
+        }
         textView(
             settingsBox,
             "받은 알림은 이 기기 안에서 암호화해 저장하고, 7일이 지나면 자동으로 지웁니다. 알림 내용은 서버나 외부로 보내지 않습니다.",
@@ -208,14 +241,16 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("뾱알림을 시작하기 전에")
             .setMessage(
-                "· 알림 접근 권한으로 다른 앱의 알림을 읽습니다.\n" +
+                    "· 알림 접근 권한으로 다른 앱의 알림을 읽습니다.\n" +
+                    "· 다른 앱 위에 캐릭터와 알림 목록을 띄웁니다.\n" +
+                    "· 사용 기록 접근은 금융·보안 앱에서 캐릭터를 숨기는 데만 씁니다.\n" +
                     "· 받은 알림은 이 기기 안에서 암호화해 최대 7일 보관합니다.\n" +
                     "· 알림 내용은 서버나 외부로 보내지 않습니다.\n" +
                     "· 원래 앱의 알림은 그대로 두고, 언제든 뾱알림에서 지울 수 있습니다.\n" +
                     "· 금융·보안 앱의 알림은 내용을 저장하지 않습니다."
             )
             .setPositiveButton("동의하고 시작") { _, _ -> Prefs.setOnboarded(this) }
-            .setNegativeButton("나중에") { _, _ -> }
+            .setNegativeButton("나중에") { _, _ -> toast("동의하기 전에는 알림을 읽지 않아요") }
             .setCancelable(false)
             .show()
     }

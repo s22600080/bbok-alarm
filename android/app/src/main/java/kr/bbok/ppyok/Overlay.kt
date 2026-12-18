@@ -24,11 +24,17 @@ object Overlay {
     private var app: Context? = null
     private var root: View? = null
     private var listBox: LinearLayout? = null
+    private var characterView: CharacterView? = null
 
     fun onImportant(c: Context) {
         val a = c.applicationContext
         if (root == null) show(a)
         refresh()
+    }
+
+    /** 앱에서 캐릭터를 바꾸면 떠 있는 캐릭터에도 바로 반영한다. */
+    fun restyle(c: Context) {
+        characterView?.setStyle(Prefs.style(c.applicationContext))
     }
 
     private fun show(a: Context) {
@@ -79,6 +85,7 @@ object Overlay {
             app = a
             root = box
             listBox = list
+            characterView = character
             handler.removeCallbacks(watch)
             if (Foreground.hasAccess(a)) handler.post(watch)
         } catch (_: Exception) {
@@ -103,12 +110,33 @@ object Overlay {
         val items = Inbox.list(a, 20).filter { it.state != Inbox.DONE }
         val unread = items.count { it.state == Inbox.UNREAD }
 
+        // 보여 줄 알림이 없으면 캐릭터도 거둔다.
+        if (items.isEmpty()) {
+            hide(a)
+            return
+        }
+
         box.removeAllViews()
-        box.addView(TextView(a).apply {
+        val header = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(a).apply {
             text = "받은 알림 ${unread}개 · 원래 앱의 알림은 그대로 남아 있어요"
             textSize = 13f
             setTextColor(Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
+        header.addView(TextView(a).apply {
+            text = "닫기"
+            textSize = 13f
+            setTextColor(0xFF725B96.toInt())
+            gravity = Gravity.CENTER
+            minWidth = d(48)
+            minHeight = d(48)
+            setOnClickListener { hide(a) }
+        })
+        box.addView(header)
         items.take(4).forEach { item ->
             val row = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
@@ -117,6 +145,8 @@ object Overlay {
             row.addView(TextView(a).apply {
                 text = "${Classifier.label(a, item.pkg)} · ${item.title}"
                 textSize = 13f
+                minHeight = d(48)
+                gravity = Gravity.CENTER_VERTICAL
                 setTextColor(Color.BLACK)
                 setOnClickListener {
                     Inbox.setState(a, item.id, Inbox.READ)
@@ -133,7 +163,9 @@ object Overlay {
             }
             row.addView(TextView(a).apply {
                 text = "완료로 표시"
-                textSize = 12f
+                textSize = 13f
+                minHeight = d(48)
+                gravity = Gravity.CENTER_VERTICAL
                 setTextColor(0xFF725B96.toInt())
                 setOnClickListener {
                     Inbox.setState(a, item.id, Inbox.DONE)
@@ -162,6 +194,7 @@ object Overlay {
         }
         root = null
         listBox = null
+        characterView = null
         app = null
     }
 }
