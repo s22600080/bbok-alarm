@@ -15,18 +15,31 @@ object Foreground {
             AppOpsManager.MODE_ALLOWED
     }
 
+    private var lastPkg: String? = null
+    private var lastQuery = 0L
+
+    /**
+     * 앞에 있는 앱. 사용 기록 이벤트를 마지막 조회 시각부터 이어서 읽어서, 같은 앱에 오래 머물러도 잊지 않는다.
+     * 앱이 뒤로 가는 이벤트가 오면 비운다. 허용이 없으면 null.
+     */
     @Suppress("DEPRECATION")
+    @Synchronized
     fun current(c: Context): String? {
         if (!hasAccess(c)) return null
         val usm = c.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(now - 10_000, now)
+        val stale = lastQuery == 0L || now - lastQuery > 60 * 60 * 1000
+        if (stale) lastPkg = null
+        val events = usm.queryEvents(if (stale) now - 10 * 60 * 1000 else lastQuery, now)
         val event = UsageEvents.Event()
-        var last: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) last = event.packageName
+            when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> lastPkg = event.packageName
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> if (event.packageName == lastPkg) lastPkg = null
+            }
         }
-        return last
+        lastQuery = now
+        return lastPkg
     }
 }

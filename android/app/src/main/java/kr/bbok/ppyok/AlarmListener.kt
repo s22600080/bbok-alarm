@@ -19,6 +19,7 @@ class AlarmListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         connected = true
+        Inbox.purgeExpired(this)
     }
 
     override fun onListenerDisconnected() {
@@ -27,6 +28,8 @@ class AlarmListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
+        // 첫 실행 안내에 동의하기 전에는 아무것도 읽거나 저장하지 않는다.
+        if (!Prefs.onboarded(this)) return
         val pkg = sbn.packageName
         if (pkg == packageName || pkg in Prefs.blocked(this)) return
 
@@ -48,6 +51,17 @@ class AlarmListener : NotificationListenerService() {
         if (!secure && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
             Overlay.onImportant(this)
         } else {
+            Overlay.refresh()
+        }
+    }
+
+    /**
+     * 원래 앱에서 알림을 눌러 열었거나 앱이 스스로 거두면 처리된 것으로 보고 완료로 바꾼다.
+     * 사용자가 밀어서 지운 알림은 읽지 않았을 수 있으니 인박스에 남긴다.
+     */
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        if (reason == REASON_CLICK || reason == REASON_APP_CANCEL) {
+            Inbox.markDoneByKey(this, sbn.key)
             Overlay.refresh()
         }
     }

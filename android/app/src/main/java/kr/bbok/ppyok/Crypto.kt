@@ -15,7 +15,12 @@ object Crypto {
     private const val TRANSFORM = "AES/GCM/NoPadding"
     private const val IV_BYTES = 12
 
-    private fun key(): SecretKey {
+    @Volatile
+    private var cached: SecretKey? = null
+
+    private fun key(): SecretKey = cached ?: synchronized(this) { cached ?: load().also { cached = it } }
+
+    private fun load(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")

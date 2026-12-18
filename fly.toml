@@ -1,0 +1,33 @@
+# Fly.io 배포 설정 (시작점). 이 환경에서는 배포해 보지 못했습니다.
+# 사용: fly launch --no-deploy --copy-config  →  fly volumes create ppyok_data --size 1 --region nrt
+#       fly secrets set IMAGE_API_KEY=...     →  fly deploy
+# SQLite 볼륨은 머신 하나에만 붙으므로 머신을 1대로 유지하세요: fly scale count 1
+app = "bbok-alarm"          # 이미 쓰는 이름이면 바꾸세요
+primary_region = "nrt"
+
+[build]
+  dockerfile = "server/Dockerfile"
+
+[env]
+  PORT = "8080"
+  IMAGE_PROVIDER = "openai"  # IMAGE_API_KEY가 없으면 AI 생성만 503
+  GLOBAL_DAILY_CAP = "100"   # 하루 최대 비용 = 그림 한 장 값 × 100
+  TRUST_PROXY = "1"          # Fly 프록시 뒤에 있으므로 켠다. 배포 후 IP별 제한이 동작하는지 확인
+
+[mounts]
+  source = "ppyok_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"

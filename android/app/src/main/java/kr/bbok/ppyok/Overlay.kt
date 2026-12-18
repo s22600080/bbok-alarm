@@ -24,11 +24,17 @@ object Overlay {
     private var app: Context? = null
     private var root: View? = null
     private var listBox: LinearLayout? = null
+    private var characterView: CharacterView? = null
 
     fun onImportant(c: Context) {
         val a = c.applicationContext
         if (root == null) show(a)
         refresh()
+    }
+
+    /** 앱에서 캐릭터를 바꾸면 떠 있는 캐릭터에도 바로 반영한다. */
+    fun restyle(c: Context) {
+        characterView?.setStyle(Prefs.style(c.applicationContext))
     }
 
     private fun show(a: Context) {
@@ -37,12 +43,10 @@ object Overlay {
 
         val list = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(d(12), d(10), d(12), d(10))
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = d(14).toFloat()
-            }
-            layoutParams = LinearLayout.LayoutParams(d(280), LinearLayout.LayoutParams.WRAP_CONTENT)
+            setPadding(d(16), d(12), d(16), d(14))
+            background = Ui.round(a, Color.WHITE, 24)
+            elevation = d(8).toFloat()
+            layoutParams = LinearLayout.LayoutParams(d(300), LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(8) }
             visibility = View.GONE
         }
         val character = CharacterView(a, Prefs.style(a)).apply {
@@ -79,6 +83,7 @@ object Overlay {
             app = a
             root = box
             listBox = list
+            characterView = character
             handler.removeCallbacks(watch)
             if (Foreground.hasAccess(a)) handler.post(watch)
         } catch (_: Exception) {
@@ -103,45 +108,72 @@ object Overlay {
         val items = Inbox.list(a, 20).filter { it.state != Inbox.DONE }
         val unread = items.count { it.state == Inbox.UNREAD }
 
+        // 보여 줄 알림이 없으면 캐릭터도 거둔다.
+        if (items.isEmpty()) {
+            hide(a)
+            return
+        }
+
         box.removeAllViews()
-        box.addView(TextView(a).apply {
-            text = "받은 알림 ${unread}개 · 원래 앱의 알림은 그대로 남아 있어요"
-            textSize = 13f
-            setTextColor(Color.BLACK)
+        val header = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(Ui.text(a, null, "받은 알림 ${unread}개", 16f, Ui.INK, true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
+        header.addView(TextView(a).apply {
+            text = "닫기"
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Ui.PRIMARY_DARK)
+            gravity = Gravity.CENTER
+            minWidth = d(48)
+            minHeight = d(48)
+            setOnClickListener { hide(a) }
+        })
+        box.addView(header)
         items.take(4).forEach { item ->
-            val row = LinearLayout(a).apply {
+            val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(0, d(8), 0, d(4))
+                setPadding(d(14), d(10), d(14), d(10))
+                background = Ui.round(a, Ui.SOFTER, 18)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
             }
-            row.addView(TextView(a).apply {
-                text = "${Classifier.label(a, item.pkg)} · ${item.title}"
-                textSize = 13f
-                setTextColor(Color.BLACK)
-                setOnClickListener {
-                    Inbox.setState(a, item.id, Inbox.READ)
-                    launch(a, item.pkg)
-                    refresh()
-                }
-            })
+            card.addView(Ui.text(a, null, Classifier.label(a, item.pkg), 12f, Ui.MUTED))
+            card.addView(Ui.text(a, null, item.title, 15f, Ui.INK, true))
             if (item.body.isNotEmpty()) {
-                row.addView(TextView(a).apply {
-                    text = item.body
-                    textSize = 12f
-                    setTextColor(Color.DKGRAY)
+                card.addView(Ui.text(a, null, item.body, 13f, Ui.MUTED).apply { maxLines = 2 })
+            }
+            val actions = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
+            }
+            fun chipButton(label: String, filled: Boolean, run: () -> Unit) {
+                actions.addView(TextView(a).apply {
+                    text = label
+                    textSize = 14f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    setTextColor(if (filled) Color.WHITE else Ui.PRIMARY_DARK)
+                    background = Ui.round(a, if (filled) Ui.PRIMARY else Ui.SOFT, 14)
+                    layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
+                    setOnClickListener { run() }
                 })
             }
-            row.addView(TextView(a).apply {
-                text = "완료로 표시"
-                textSize = 12f
-                setTextColor(0xFF725B96.toInt())
-                setOnClickListener {
-                    Inbox.setState(a, item.id, Inbox.DONE)
-                    refresh()
-                }
-            })
-            box.addView(row)
+            chipButton("열기", true) {
+                Inbox.setState(a, item.id, Inbox.READ)
+                launch(a, item.pkg)
+                refresh()
+            }
+            chipButton("완료", false) {
+                Inbox.setState(a, item.id, Inbox.DONE)
+                refresh()
+            }
+            card.addView(actions)
+            box.addView(card)
         }
+        box.addView(Ui.text(a, null, "원래 앱의 알림은 그대로 남아 있어요", 12f, Ui.MUTED).apply { setPadding(0, d(10), 0, 0) })
     }
 
     private fun launch(c: Context, pkg: String) {
@@ -162,6 +194,7 @@ object Overlay {
         }
         root = null
         listBox = null
+        characterView = null
         app = null
     }
 }
