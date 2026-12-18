@@ -29,7 +29,7 @@ object Classifier {
             Notification.CATEGORY_EVENT, Notification.CATEGORY_REMINDER,
             Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL -> B
             Notification.CATEGORY_PROMO, Notification.CATEGORY_SOCIAL,
-            Notification.CATEGORY_RECOMMENDATION, Notification.CATEGORY_NEWS -> D
+            Notification.CATEGORY_RECOMMENDATION -> D
             else -> C
         }
     }
