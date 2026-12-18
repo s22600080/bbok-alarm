@@ -50,5 +50,5 @@
 - 시안의 알림 내용과 인물 이름은 모두 가상의 데이터입니다.
 - 이 저장소에는 개인 알림 데이터, 계정 정보, 비밀 키를 넣지 않습니다.
 - AI 캐릭터는 `server/`가 만듭니다. `IMAGE_PROVIDER=openai`와 `IMAGE_API_KEY`를 서버 환경 변수로 넣기 전에는 503을 돌려주고 앱은 기본 캐릭터를 씁니다. (이전 Vercel 서버 함수 `web/api`는 `server/`로 대체되어 제거했습니다.)
-- 비용 보호: 선택지 48가지 결과는 서버 DB에 저장해 함께 쓰고, 기기마다 하루 생성 횟수를 제한합니다. 자세한 내용은 [server/README.md](server/README.md)를 봅니다.
+- 비용 보호: 기기마다 하루 3번, 서버 전체로도 하루 상한(`GLOBAL_DAILY_CAP`)을 둡니다. 자세한 내용은 [server/README.md](server/README.md)를 봅니다.
 - 예전 스파이크 압축 파일(zip 3개)은 `spike-android/`·`android/`의 구버전 사본이라 제거했습니다. 필요하면 git 이력에서 복원할 수 있습니다.

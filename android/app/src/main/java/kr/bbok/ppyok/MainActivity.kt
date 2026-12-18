@@ -139,19 +139,58 @@ class MainActivity : Activity() {
             val nextAccessory = next(CharacterStyle.ACCESSORIES, style.accessory)
             applyStyle(style.copy(accessory = nextAccessory, imageFile = null))
         }
-        button(characterBox, "AI로 새로 만들기") { makeAi(style) }
+        button(characterBox, "AI로 새로 만들기") { askDescription(style) }
         textView(
             characterBox,
-            "AI 생성에는 고른 선택값(색·표정·장식)과 이 설치를 구분하는 익명 번호만 서버로 보냅니다. 알림 내용은 보내지 않습니다. 서버가 준비되지 않으면 지금 캐릭터를 씁니다.",
+            "AI 생성에는 내가 적은 캐릭터 설명과 이 설치를 구분하는 익명 번호만 서버로 보냅니다. 알림 내용은 보내지 않습니다. 하루 3번까지 만들 수 있고, 서버가 준비되지 않으면 지금 캐릭터를 씁니다.",
             12f
         )
     }
 
-    private fun makeAi(style: CharacterStyle) {
-        toast("캐릭터를 만드는 중이에요. 잠시 기다려 주세요.")
-        Api.generate(this, style) { outcome ->
+    private val artStyles = listOf("soft3d" to "말랑 3D", "line" to "귀여운 선", "watercolor" to "수채화", "pixel" to "픽셀")
+
+    /** 원하는 모습을 말로 적고 그림 느낌을 고르게 한다. 이 두 가지만 서버로 간다. */
+    private fun askDescription(style: CharacterStyle) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val input = android.widget.EditText(this).apply {
+            hint = "예: 졸린 얼굴의 갈색 곰이고, 파란 비니를 쓰고 있어요"
+            filters = arrayOf(android.text.InputFilter.LengthFilter(100))
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        box.addView(input)
+        textView(box, "이름·연락처 같은 개인 정보는 적지 마세요. 적은 글은 그림을 만들 때만 쓰이고 저장되지 않아요.", 12f)
+        val group = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
+        artStyles.forEachIndexed { i, (_, label) ->
+            group.addView(android.widget.RadioButton(this).apply { id = i + 1; text = label; isChecked = i == 0 })
+        }
+        box.addView(group)
+        AlertDialog.Builder(this)
+            .setTitle("어떤 모습이 되고 싶어요?")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("만들기") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.length < 2) {
+                    toast("설명을 두 글자 이상 적어 주세요")
+                } else {
+                    makeAi(text, artStyles[(group.checkedRadioButtonId - 1).coerceIn(0, artStyles.lastIndex)].first, style)
+                }
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    private fun makeAi(description: String, art: String, style: CharacterStyle) {
+        toast("캐릭터를 그리는 중이에요. 잠시 기다려 주세요.")
+        Api.generate(this, description, art, style) { outcome ->
             when (outcome) {
-                is Api.Outcome.Generated -> applyStyle(outcome.style)
+                is Api.Outcome.Generated -> {
+                    applyStyle(outcome.style)
+                    if (outcome.remaining >= 0) toast("완성! 오늘 ${outcome.remaining}번 더 만들 수 있어요")
+                }
                 is Api.Outcome.Failed -> toast(outcome.message)
             }
             refresh()

@@ -7,8 +7,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { relative } from 'node:path';
 import type { Config } from './config.js';
 import type { Store } from './db.js';
-import { NotConfiguredError, type ImageProvider } from './image.js';
-import { buildPrompt, optionsKey, parseOptions } from './options.js';
+import { NotConfiguredError, RejectedError, type ImageProvider } from './image.js';
+import { buildPrompt, parseRequest } from './options.js';
 
 export interface Deps {
   cfg: Config;
@@ -59,7 +59,6 @@ export function createApp({ cfg, store, provider, now = Date.now }: Deps) {
   }
 
   const inflightDevices = new Set<string>();
-  const inflightKeys = new Map<string, Promise<Buffer>>();
 
   app.use('*', secureHeaders());
   app.use('/v1/*', bodyLimit({ maxSize: 1024, onError: (c) => c.json({ error: 'too_large' }, 413) }));
@@ -110,14 +109,11 @@ export function createApp({ cfg, store, provider, now = Date.now }: Deps) {
     return c.body(null, 204);
   });
 
+  // 사용자가 말로 적은 설명으로 캐릭터를 그린다. 설명은 저장하지 않고, 그림도 서버에 남기지 않는다.
   app.post('/v1/characters', auth, async (c) => {
     const body = await c.req.json().catch(() => null);
-    const options = parseOptions(body);
-    if (!options) return c.json({ error: 'invalid_option' }, 400);
-
-    const key = optionsKey(options);
-    const cached = store.getCharacter(key);
-    if (cached) return c.json({ imageBase64: cached.toString('base64'), cached: true });
+    const req = parseRequest(body);
+    if (!req) return c.json({ error: 'invalid_request' }, 400);
 
     const deviceId = c.get('deviceId');
     const q = quota(deviceId);
@@ -126,33 +122,26 @@ export function createApp({ cfg, store, provider, now = Date.now }: Deps) {
       return c.json({ error: 'quota_exceeded', retryAfterSec: q.retryAfterSec }, 429);
     }
     if (inflightDevices.has(deviceId)) return c.json({ error: 'busy' }, 429);
-
-    let job = inflightKeys.get(key);
-    const owner = !job;
-    if (!job) {
-      inflightDevices.add(deviceId);
-      job = provider.generate(buildPrompt(options)).then((png) => {
-        if (png.length < 8 || !png.subarray(0, 4).equals(PNG_SIGNATURE)) throw new Error('not a png');
-        return png;
-      });
-      inflightKeys.set(key, job);
+    // 전체 하루 상한: 기기를 많이 등록해 비용을 키우는 것을 막는다. 동시에 진행 중인 것도 센다.
+    if (store.totalGenerations(now()) + inflightDevices.size >= cfg.globalDailyCap) {
+      c.header('Retry-After', '3600');
+      return c.json({ error: 'capacity' }, 503);
     }
+
+    inflightDevices.add(deviceId);
     try {
-      const png = await job;
-      if (owner) {
-        store.putCharacter(key, png, now());
-        store.addGeneration(deviceId, now()); // 성공했을 때만 센다.
-      }
-      return c.json({ imageBase64: png.toString('base64'), cached: false });
+      if (provider.check && !(await provider.check(req.description))) return c.json({ error: 'rejected' }, 422);
+      const png = await provider.generate(buildPrompt(req));
+      if (png.length < 8 || !png.subarray(0, 4).equals(PNG_SIGNATURE)) throw new Error('not a png');
+      store.addGeneration(deviceId, now()); // 그림을 받았을 때만 센다.
+      return c.json({ imageBase64: png.toString('base64'), aiRemaining: quota(deviceId).aiRemaining });
     } catch (e) {
       if (e instanceof NotConfiguredError) return c.json({ error: 'not_configured' }, 503);
+      if (e instanceof RejectedError) return c.json({ error: 'rejected' }, 422);
       console.error('character generation failed:', e instanceof Error ? e.message : e);
       return c.json({ error: 'upstream_failed' }, 502);
     } finally {
-      if (owner) {
-        inflightKeys.delete(key);
-        inflightDevices.delete(deviceId);
-      }
+      inflightDevices.delete(deviceId);
     }
   });
 

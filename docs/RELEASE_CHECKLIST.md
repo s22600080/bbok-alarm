@@ -4,7 +4,7 @@
 
 ## 1. 서버
 - [ ] 서버를 올린다 ([server/README.md](../server/README.md), 루트의 `fly.toml`은 Fly.io용 시작점).
-- [ ] 서버 환경 변수: `IMAGE_PROVIDER=openai`, `IMAGE_API_KEY`. 키 없이도 서버는 뜨지만 AI 생성은 503.
+- [ ] 서버 환경 변수: `IMAGE_PROVIDER=openai`, `IMAGE_API_KEY`, `GLOBAL_DAILY_CAP`(하루 최대 비용 = 그림 한 장 값 × 이 숫자, 꼭 정하기), 필요하면 `IMAGE_QUALITY=low`. 키 없이도 서버는 뜨지만 AI 생성은 503.
 - [ ] 배포한 주소로 확인: `curl https://<도메인>/healthz`, `https://<도메인>/privacy.html`
 - [ ] `POST /v1/devices`를 같은 IP에서 `REGISTER_PER_IP_HOUR`+1번 불러 429가 나는지 확인 (프록시 뒤에서 `TRUST_PROXY` 설정이 맞는지 검증)
 
@@ -36,7 +36,7 @@ PPYOK_API_BASE=https://<서버 도메인>
 ## 5. Play Console
 - [ ] 개발자 계정, 앱 만들기 (패키지명 `kr.bbok.ppyok`은 올린 뒤 못 바꿈 — 이대로 갈지 먼저 확정)
 - [ ] 개인정보처리방침 URL 등록
-- [ ] 데이터 보안 양식: 서버로 가는 것은 AI 생성용 선택값과 익명 기기 토큰뿐, 알림 내용은 기기 안에서만 처리
+- [ ] 데이터 보안 양식: 서버로 가는 것은 사용자가 적은 캐릭터 설명(AI 생성용)과 익명 기기 토큰뿐, 알림 내용은 기기 안에서만 처리
 - [ ] 민감 권한 선언: 알림 접근, 다른 앱 위에 표시(`SYSTEM_ALERT_WINDOW`), 사용 기록 접근(`PACKAGE_USAGE_STATS`)의 사용 목적과 시연 영상
 - [ ] 스토어 등록정보: 설명, 스크린샷, 정식 아이콘(지금은 임시 아이콘), 연령 등급
 - [ ] 내부 테스트 트랙에 먼저 올려 본다 → 비공개 테스트 → 프로덕션

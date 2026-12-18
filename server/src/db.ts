@@ -25,11 +25,7 @@ export class Store {
         created_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_generations_device ON generations(device_id, created_at);
-      CREATE TABLE IF NOT EXISTS characters (
-        key TEXT PRIMARY KEY,
-        png BLOB NOT NULL,
-        created_at INTEGER NOT NULL
-      );
+      DROP TABLE IF EXISTS characters;
     `);
   }
 
@@ -65,18 +61,15 @@ export class Store {
     return { count: Number(row.c), oldest: row.o === null ? null : Number(row.o) };
   }
 
+  /** 모든 기기를 합쳐 최근 24시간 동안 만든 그림 수. 이미지 서비스 비용의 하루 상한을 지키는 데 쓴다. */
+  totalGenerations(now: number): number {
+    const row = this.db.prepare('SELECT COUNT(*) AS c FROM generations WHERE created_at > ?').get(now - DAY) as { c: number };
+    return Number(row.c);
+  }
+
   addGeneration(id: string, now: number): void {
     this.db.prepare('INSERT INTO generations (device_id, created_at) VALUES (?, ?)').run(id, now);
     this.db.prepare('DELETE FROM generations WHERE created_at < ?').run(now - 2 * DAY);
-  }
-
-  getCharacter(key: string): Buffer | null {
-    const row = this.db.prepare('SELECT png FROM characters WHERE key = ?').get(key) as { png: Uint8Array } | undefined;
-    return row ? Buffer.from(row.png) : null;
-  }
-
-  putCharacter(key: string, png: Buffer, now: number): void {
-    this.db.prepare('INSERT OR REPLACE INTO characters (key, png, created_at) VALUES (?, ?, ?)').run(key, png, now);
   }
 
   close(): void {

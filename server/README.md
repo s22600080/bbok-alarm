@@ -25,15 +25,19 @@ npm test                    # 테스트 16개
 | `GET /healthz` | 상태 확인 |
 | `POST /v1/devices` | 익명 기기 등록. `201 {deviceId, token}`. IP당 시간당 `REGISTER_PER_IP_HOUR`회 |
 | `GET /v1/me` | `{deviceId, aiLimit, aiRemaining, resetsAt}` |
-| `POST /v1/characters` | `{color, mood, accessory}` → `{imageBase64, cached}`. 이미 만든 조합은 한도에 안 세고 바로 줌 |
+| `POST /v1/characters` | `{description(2~100자), style?: soft3d\|line\|watercolor\|pixel}` → `{imageBase64, aiRemaining}`. 설명·그림은 서버에 저장하지 않음. 투명 배경 PNG |
 | `DELETE /v1/me` | 이 기기 등록과 사용 기록 삭제. `204` |
 
-오류: `400 invalid_option`, `401 unauthorized`, `413 too_large`, `429 quota_exceeded`(`Retry-After`)·`busy`·`rate_limited`, `502 upstream_failed`, `503 not_configured`.
+오류: `400 invalid_request`, `401 unauthorized`, `413 too_large`, `422 rejected`, `429 quota_exceeded`(`Retry-After`)·`busy`·`rate_limited`, `502 upstream_failed`, `503 not_configured`·`capacity`.
 
 ## 비용과 남용 방지
-- 선택지 조합은 4×3×4 = 48가지뿐이라 한 번 만든 그림은 DB에 저장해 모두가 씁니다. 이미지 서비스를 부르는 횟수의 상한은 사실상 48번입니다.
-- 기기마다 24시간에 `AI_DAILY_QUOTA`번까지, 동시에 하나씩만 새로 만들 수 있습니다. 실패한 호출은 횟수에 세지 않습니다.
-- 같은 조합을 동시에 요청하면 외부 호출은 한 번만 합니다.
+- 설명은 사용자가 자유롭게 적기 때문에 같은 그림을 다시 쓸 수 없어, 그림 한 장마다 이미지 서비스 비용이 듭니다. 상한은 두 겹입니다.
+  - 기기마다 24시간에 `AI_DAILY_QUOTA`번(기본 3)까지, 동시에 하나씩만 만들 수 있습니다.
+  - 전체로 24시간에 `GLOBAL_DAILY_CAP`장(기본 300)까지. 넘으면 `503 capacity`로 막고 다음 날 풀립니다. **하루 최대 비용 = 그림 한 장 값 × 이 숫자**이니 배포할 때 꼭 정해 주세요. `IMAGE_QUALITY=low`로 장당 비용을 낮출 수 있습니다.
+- 그림을 받은 경우만 횟수에 셉니다. 실패하거나 설명이 거절된 경우는 세지 않습니다.
+- 적은 설명은 그림을 요청하기 전에 OpenAI 검사 API(무료)로 확인하고, 걸리면 `422 rejected`입니다. 검사가 안 되면 안전하게 막습니다(`502`). `MODERATION=off`로 끌 수 있습니다.
+- 설명은 따옴표 안의 "그림 설명"으로만 프롬프트에 들어가고, 안의 지시는 따르지 않게 합니다. 2~100자, 제어·보이지 않는 문자는 거부합니다.
+- 설명과 그림은 서버에 저장하지 않습니다. 기기 등록과 생성 시각(횟수 계산용)만 남습니다.
 - 이미지 서비스가 돌려준 데이터가 PNG가 아니면 저장하지 않습니다.
 - `DEVICE_RETENTION_DAYS`(기본 180일) 동안 쓰지 않은 기기 등록은 자동 삭제합니다.
 

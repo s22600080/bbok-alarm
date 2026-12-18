@@ -11,12 +11,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 뾱알림 서버 연동. 서버로 가는 것은 이 설치를 구분하는 익명 토큰과 고른 선택값(색·표정·장식)뿐이다.
+ * 뾱알림 서버 연동. 서버로 가는 것은 이 설치를 구분하는 익명 토큰과, 사용자가 직접 적은 캐릭터 설명·그림 느낌뿐이다.
  * 알림 제목·본문·앱 이름은 어떤 요청에도 넣지 않는다.
  */
 object Api {
     sealed class Outcome {
-        data class Generated(val style: CharacterStyle) : Outcome()
+        data class Generated(val style: CharacterStyle, val remaining: Int) : Outcome()
         data class Failed(val message: String) : Outcome()
     }
 
@@ -55,11 +55,11 @@ object Api {
         runCatching { JSONObject(body).optString("error") }.getOrDefault("")
 
     /** AI 캐릭터를 만든다. 실패하면 이유를 담아 돌려주고, 호출한 쪽은 지금 캐릭터를 그대로 쓴다. */
-    fun generate(c: Context, style: CharacterStyle, onDone: (Outcome) -> Unit) {
+    fun generate(c: Context, description: String, art: String, style: CharacterStyle, onDone: (Outcome) -> Unit) {
         val app = c.applicationContext
         Thread {
             val outcome = try {
-                generateBlocking(app, style)
+                generateBlocking(app, description, art, style)
             } catch (e: Exception) {
                 Outcome.Failed("서버에 연결하지 못했어요. 지금 캐릭터를 그대로 씁니다.")
             }
@@ -67,11 +67,10 @@ object Api {
         }.start()
     }
 
-    private fun generateBlocking(app: Context, style: CharacterStyle): Outcome {
+    private fun generateBlocking(app: Context, description: String, art: String, style: CharacterStyle): Outcome {
         val payload = JSONObject()
-            .put("color", style.color)
-            .put("mood", style.mood)
-            .put("accessory", style.accessory)
+            .put("description", description)
+            .put("style", art)
         var token = Prefs.token(app) ?: register(app)
         var reply = call("POST", "/v1/characters", token, payload)
         if (reply.code == 401) { // 서버에서 지워졌거나 오래 쓰지 않아 정리된 토큰
@@ -80,7 +79,8 @@ object Api {
         }
         return when (reply.code) {
             200 -> {
-                val png = Base64.decode(JSONObject(reply.body).getString("imageBase64"), Base64.DEFAULT)
+                val json = JSONObject(reply.body)
+                val png = Base64.decode(json.getString("imageBase64"), Base64.DEFAULT)
                 val tmp = File(app.filesDir, "character.png.tmp")
                 tmp.writeBytes(png)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -89,7 +89,7 @@ object Api {
                     tmp.delete()
                     Outcome.Failed("받은 그림을 저장하지 못했어요. 지금 캐릭터를 그대로 씁니다.")
                 } else {
-                    Outcome.Generated(style.copy(imageFile = "character.png"))
+                    Outcome.Generated(style.copy(imageFile = "character.png"), json.optInt("aiRemaining", -1))
                 }
             }
             429 -> Outcome.Failed(
@@ -99,6 +99,8 @@ object Api {
                     "이미 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요."
                 }
             )
+            400 -> Outcome.Failed("설명은 2자 이상 100자 이하로, 글자만 적어 주세요.")
+            422 -> Outcome.Failed("이 설명으로는 만들 수 없어요. 다른 말로 적어 주세요. 횟수는 쓰지 않았어요.")
             503 -> Outcome.Failed("AI 캐릭터 서버가 아직 준비되지 않았어요. 지금 캐릭터를 그대로 씁니다.")
             else -> Outcome.Failed("서버에서 만들지 못했어요. 지금 캐릭터를 그대로 씁니다.")
         }

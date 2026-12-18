@@ -5,8 +5,12 @@ export interface Config {
   imageApiKey: string;
   imageApiUrl: string;
   imageModel: string;
+  imageQuality: 'low' | 'medium' | 'high';
+  moderation: boolean;
+  moderationUrl: string;
   upstreamTimeoutMs: number;
   aiDailyQuota: number;
+  globalDailyCap: number;
   registerPerIpHour: number;
   trustProxy: boolean;
   deviceRetentionDays: number;
@@ -27,8 +31,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     imageApiKey: env.IMAGE_API_KEY || '',
     imageApiUrl: env.IMAGE_API_URL || 'https://api.openai.com/v1/images/generations',
     imageModel: env.IMAGE_MODEL || 'gpt-image-1',
+    imageQuality: env.IMAGE_QUALITY === 'low' || env.IMAGE_QUALITY === 'high' ? env.IMAGE_QUALITY : 'medium',
+    moderation: env.MODERATION !== 'off',
+    moderationUrl: env.MODERATION_URL || 'https://api.openai.com/v1/moderations',
     upstreamTimeoutMs: int(env.UPSTREAM_TIMEOUT_MS, 90_000),
     aiDailyQuota: int(env.AI_DAILY_QUOTA, 3),
+    globalDailyCap: int(env.GLOBAL_DAILY_CAP, 300),
     registerPerIpHour: int(env.REGISTER_PER_IP_HOUR, 10),
     trustProxy: env.TRUST_PROXY === '1',
     deviceRetentionDays: int(env.DEVICE_RETENTION_DAYS, 180),
