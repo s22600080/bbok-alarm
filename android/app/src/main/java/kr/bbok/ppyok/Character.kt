@@ -7,14 +7,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.os.Handler
-import android.os.Looper
-import android.util.Base64
 import android.view.View
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.math.min
 
 /** 캐릭터 설정. imageFile이 있으면 서버에서 만든 그림을, 없으면 기기에서 그리는 기본 캐릭터를 쓴다. */
@@ -121,35 +116,5 @@ class CharacterView(context: Context, style: CharacterStyle) : View(context) {
                 0f, 180f, false, line
             )
         }
-    }
-}
-
-/** 서버 AI 생성. 실패하면 onDone(null)을 주고, 호출한 쪽은 기본 캐릭터를 그대로 쓴다. */
-object CharacterRemote {
-    fun generate(c: Context, style: CharacterStyle, onDone: (CharacterStyle?) -> Unit) {
-        val app = c.applicationContext
-        Thread {
-            val result = runCatching {
-                val conn = (URL(BuildConfig.CHARACTER_API_URL).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15_000
-                    readTimeout = 90_000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
-                }
-                val payload = JSONObject()
-                    .put("color", style.color)
-                    .put("mood", style.mood)
-                    .put("accessory", style.accessory)
-                conn.outputStream.use { it.write(payload.toString().toByteArray()) }
-                if (conn.responseCode != 200) error("http ${conn.responseCode}")
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val png = Base64.decode(JSONObject(body).getString("imageBase64"), Base64.DEFAULT)
-                val name = "character.png"
-                File(app.filesDir, name).writeBytes(png)
-                style.copy(imageFile = name)
-            }.getOrNull()
-            Handler(Looper.getMainLooper()).post { onDone(result) }
-        }.start()
     }
 }

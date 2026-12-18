@@ -143,18 +143,17 @@ class MainActivity : Activity() {
         button(characterBox, "AI로 새로 만들기") { makeAi(style) }
         textView(
             characterBox,
-            "AI 생성에는 고른 선택값만 서버로 보냅니다. 알림 내용은 보내지 않습니다. 서버가 준비되지 않으면 기본 캐릭터를 씁니다.",
+            "AI 생성에는 고른 선택값(색·표정·장식)과 이 설치를 구분하는 익명 번호만 서버로 보냅니다. 알림 내용은 보내지 않습니다. 서버가 준비되지 않으면 지금 캐릭터를 씁니다.",
             12f
         )
     }
 
     private fun makeAi(style: CharacterStyle) {
         toast("캐릭터를 만드는 중이에요. 잠시 기다려 주세요.")
-        CharacterRemote.generate(this, style) { result ->
-            if (result == null) {
-                toast("서버에서 만들지 못했어요. 기본 캐릭터를 그대로 씁니다.")
-            } else {
-                applyStyle(result)
+        Api.generate(this, style) { outcome ->
+            when (outcome) {
+                is Api.Outcome.Generated -> applyStyle(outcome.style)
+                is Api.Outcome.Failed -> toast(outcome.message)
             }
             refresh()
         }
@@ -211,6 +210,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
         }
         button(settingsBox, "저장된 알림 모두 지우기") { confirmDeleteAll() }
+        button(settingsBox, "서버에 있는 내 데이터 지우기") { confirmDeleteServerData() }
         for (pkg in Prefs.blocked(this).sorted()) {
             button(settingsBox, "알림 다시 받기: ${Classifier.label(this, pkg)}") { Prefs.unblock(this, pkg) }
         }
@@ -237,6 +237,19 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun confirmDeleteServerData() {
+        AlertDialog.Builder(this)
+            .setTitle("서버에 있는 데이터를 지울까요?")
+            .setMessage("AI 캐릭터를 만들 때 서버에 등록된 익명 번호와 사용 기록이 지워집니다. 이 기기에 저장된 알림과 캐릭터는 그대로입니다.")
+            .setPositiveButton("지우기") { _, _ ->
+                Api.deleteServerData(this) { ok ->
+                    toast(if (ok) "서버 데이터를 지웠어요" else "지우지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요")
+                }
+            }
+            .setNegativeButton("취소") { _, _ -> }
+            .show()
+    }
+
     private fun showOnboarding() {
         AlertDialog.Builder(this)
             .setTitle("뾱알림을 시작하기 전에")
@@ -245,7 +258,7 @@ class MainActivity : Activity() {
                     "· 다른 앱 위에 캐릭터와 알림 목록을 띄웁니다.\n" +
                     "· 사용 기록 접근은 금융·보안 앱에서 캐릭터를 숨기는 데만 씁니다.\n" +
                     "· 받은 알림은 이 기기 안에서 암호화해 최대 7일 보관합니다.\n" +
-                    "· 알림 내용은 서버나 외부로 보내지 않습니다.\n" +
+                    "· 알림 내용은 서버나 외부로 보내지 않습니다. AI 캐릭터를 만들 때만 고른 선택값과 익명 번호가 서버로 갑니다.\n" +
                     "· 원래 앱의 알림은 그대로 두고, 언제든 뾱알림에서 지울 수 있습니다.\n" +
                     "· 금융·보안 앱의 알림은 내용을 저장하지 않습니다."
             )
