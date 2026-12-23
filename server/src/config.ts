@@ -15,6 +15,7 @@ export interface Config {
   trustProxy: boolean;
   deviceRetentionDays: number;
   webDir: string;
+  contactEmail: string;
 }
 
 function int(v: string | undefined, d: number): number {
@@ -41,5 +42,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: env.TRUST_PROXY === '1',
     deviceRetentionDays: int(env.DEVICE_RETENTION_DAYS, 180),
     webDir: env.WEB_DIR || '../web',
+    contactEmail: /^[^\s@<>"'&]+@[^\s@<>"'&]+\.[^\s@<>"'&]+$/.test(env.CONTACT_EMAIL ?? '') ? env.CONTACT_EMAIL! : '',
   };
 }
