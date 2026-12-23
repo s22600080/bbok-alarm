@@ -272,6 +272,17 @@ test('오래 쓰지 않은 기기는 자동으로 지운다', async () => {
   assert.equal((await app.request('/v1/me', { headers: { authorization: `Bearer ${token}` } })).status, 401);
 });
 
+test('문의 이메일을 방침 문서에 넣고, 없거나 이상한 값이면 원래 문서를 준다', async () => {
+  const webDir = join(import.meta.dirname, '../../web');
+  const mail = 'help@example.com';
+  const withMail = await (await setup({ webDir, contactEmail: mail }).app.request('/privacy.html')).text();
+  assert.match(withMail, /mailto:help@example\.com/);
+  const without = await (await setup({ webDir }).app.request('/privacy.html')).text();
+  assert.doesNotMatch(without, /mailto:/);
+  assert.equal(loadConfig({ CONTACT_EMAIL: '<script>@x.y' }).contactEmail, '');
+  assert.equal(loadConfig({ CONTACT_EMAIL: mail }).contactEmail, mail);
+});
+
 test('정적 웹을 서빙하고 상위 폴더는 내보내지 않는다', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ppyok-web-'));
   writeFileSync(join(dir, 'privacy.html'), '<h1>privacy</h1>');

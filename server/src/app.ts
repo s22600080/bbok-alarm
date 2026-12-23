@@ -4,11 +4,14 @@ import { secureHeaders } from 'hono/secure-headers';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { relative } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import type { Config } from './config.js';
 import type { Store } from './db.js';
 import { NotConfiguredError, RejectedError, type ImageProvider } from './image.js';
 import { buildPrompt, parseRequest } from './options.js';
+
+const CONTACT_MARK = /<!-- CONTACT_EMAIL:.*?-->/;
 
 export interface Deps {
   cfg: Config;
@@ -147,6 +150,14 @@ export function createApp({ cfg, store, provider, now = Date.now }: Deps) {
 
   // 정적 웹(개인정보처리방침, 시안). API 경로가 먼저 처리된 뒤에만 온다.
   const root = relative(process.cwd(), cfg.webDir) || '.';
+  // 문의 이메일은 저장소 대신 CONTACT_EMAIL로 받아 방침 문서에 넣는다.
+  app.get('/privacy.html', async (c, next) => {
+    if (!cfg.contactEmail) return next();
+    const html = await readFile(join(cfg.webDir, 'privacy.html'), 'utf8').catch(() => null);
+    if (html === null) return next();
+    const mail = `<p>이메일: <a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a></p>`;
+    return c.html(html.replace(CONTACT_MARK, () => mail));
+  });
   app.use('/*', serveStatic({ root }));
 
   app.notFound((c) => (c.req.path.startsWith('/v1/') ? c.json({ error: 'not_found' }, 404) : c.text('Not Found', 404)));
