@@ -2,6 +2,7 @@ package kr.bbok.ppyok
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,14 +18,24 @@ import androidx.core.view.WindowInsetsCompat
 
 /** 화면 공통 디자인(시안 기준): 크림색 바탕, 보라 포인트, 둥근 모서리, 큰 터치 영역. */
 object Ui {
-    val BG = 0xFFFBF7F0.toInt()
-    val INK = 0xFF2B2433.toInt()
-    val MUTED = 0xFF6B6275.toInt()
-    val PRIMARY = 0xFF6E4FD0.toInt()
-    val PRIMARY_DARK = 0xFF4B33A8.toInt()
-    val SOFT = 0xFFEDE7FB.toInt()
-    val SOFTER = 0xFFF4F0FD.toInt()
-    val CARD = Color.WHITE
+    private var dark = false
+
+    /** 휴대폰의 밝은·어두운 화면 설정을 따른다. 화면이나 창을 그리기 전에 부른다. */
+    fun follow(c: Context) {
+        dark = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun pick(light: Long, night: Long) = (if (dark) night else light).toInt()
+
+    val BG get() = pick(0xFFFBF7F0, 0xFF17131D)
+    val INK get() = pick(0xFF2B2433, 0xFFF1ECF7)
+    val MUTED get() = pick(0xFF6B6275, 0xFFB3AABF)
+    val PRIMARY get() = pick(0xFF6E4FD0, 0xFF7E61DC)
+    /** 옅은 바탕 위의 보라 글자. 어두운 화면에서는 밝은 보라가 된다. */
+    val PRIMARY_DARK get() = pick(0xFF4B33A8, 0xFFCBBBFF)
+    val SOFT get() = pick(0xFFEDE7FB, 0xFF352B4C)
+    val SOFTER get() = pick(0xFFF4F0FD, 0xFF2B243A)
+    val CARD get() = pick(0xFFFFFFFF, 0xFF231D2C)
 
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density).toInt()
 
@@ -78,26 +89,6 @@ object Ui {
     fun plainButton(c: Context, label: String, onClick: () -> Unit) =
         buttonBase(c, label, CARD, INK, 52, 15f, false, onClick)
 
-    fun disable(b: Button, off: Boolean) {
-        b.isEnabled = !off
-        b.alpha = if (off) 0.4f else 1f
-    }
-
-    fun chip(c: Context, label: String, onClick: () -> Unit) = Button(c).apply {
-        text = label
-        textSize = 15f
-        isAllCaps = false
-        setTextColor(INK)
-        background = round(c, CARD, 20)
-        stateListAnimator = null
-        minHeight = dp(c, 40)
-        minimumHeight = dp(c, 40)
-        minWidth = 0
-        minimumWidth = 0
-        setPadding(dp(c, 16), 0, dp(c, 16), 0)
-        setOnClickListener { onClick() }
-    }
-
     /** 뒤로 가기 + 제목 한 줄. 터치 영역은 48dp. */
     fun header(a: Activity, title: String): View = LinearLayout(a).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -116,6 +107,7 @@ object Ui {
 
     /** 스크롤되는 화면 틀. 상태 표시줄·내비게이션 막대 밑까지 그려지는 만큼 비운다. */
     fun screen(a: Activity, build: (LinearLayout) -> Unit) {
+        follow(a)
         val root = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 28))

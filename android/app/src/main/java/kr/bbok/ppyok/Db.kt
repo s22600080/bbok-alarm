@@ -47,7 +47,8 @@ object Inbox {
         val grade: String,
         val state: String,
         val posted: Long,
-        val count: Int
+        val count: Int,
+        val keyHash: String
     )
 
     private fun open(c: Context): SQLiteDatabase {
@@ -57,7 +58,7 @@ object Inbox {
         return h.writableDatabase
     }
 
-    private fun hash(s: String) = MessageDigest.getInstance("SHA-256")
+    fun hash(s: String) = MessageDigest.getInstance("SHA-256")
         .digest(s.toByteArray())
         .joinToString("") { "%02x".format(it) }
 
@@ -131,7 +132,8 @@ object Inbox {
                         grade = cur.str("grade"),
                         state = cur.str("state"),
                         posted = cur.lng("posted"),
-                        count = cur.num("group_count")
+                        count = cur.num("group_count"),
+                        keyHash = cur.str("key_hash")
                     )
                 )
             }

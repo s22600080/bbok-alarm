@@ -12,10 +12,16 @@ class OnboardingActivity : Activity() {
 
     private fun d(v: Int) = Ui.dp(this, v)
 
+    /** 겹쳐 떠 있던 안내는 이미 동의했으면 스스로 닫는다. */
+    override fun onResume() {
+        super.onResume()
+        if (Prefs.onboarded(this)) finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.screen(this) { root ->
-            root.addView(CharacterView(this, Prefs.style(this).copy(imageFile = null)).apply {
+            root.addView(CharacterView(this, Prefs.style(this)).apply {
                 layoutParams = LinearLayout.LayoutParams(d(120), d(120)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = d(16) }
             })
             root.addView(Ui.text(this, null, "뾱이 알림을\n볼 수 있게 해 주세요", 24f, Ui.INK, true).apply {
@@ -24,8 +30,8 @@ class OnboardingActivity : Activity() {
             })
             row(root, "읽는 것", "앱 이름, 알림 제목과 본문, 도착 시각")
             row(root, "보관", "이 기기 안에서 암호화해 7일 동안만")
-            row(root, "보내지 않는 것", "알림 내용은 서버나 외부로 가지 않아요. AI로 캐릭터를 만들 때만, 내가 적은 설명이 갑니다")
-            row(root, "금융·보안 앱", "알림 내용을 저장하지 않고, 캐릭터도 숨겨요")
+            row(root, "밖으로 보내지 않는 것", "전부요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요")
+            row(root, "금융·보안 앱", "알림 내용을 저장하지 않아요. 인증번호가 든 알림도요")
             root.addView(Ui.space(this, 20))
             root.addView(Ui.primaryButton(this, "동의하고 시작") {
                 Prefs.setOnboarded(this)

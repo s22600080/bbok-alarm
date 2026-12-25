@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 인터넷 권한이 없다. 읽은 알림이 밖으로 나갈 길이 없다는 뜻이니 넣지 않는다. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
@@ -33,14 +33,10 @@
         </activity>
 
         <activity android:name=".CharacterActivity" android:exported="false" />
-        <activity android:name=".OnboardingActivity" android:exported="false" />
+        <activity android:name=".OnboardingActivity" android:exported="false" android:launchMode="singleTop" />
         <activity
             android:name=".DecorateActivity"
             android:exported="false" />
-        <activity
-            android:name=".AiMakeActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".AlarmListener"

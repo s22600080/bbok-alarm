@@ -8,14 +8,17 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 
 /** 홈: 놓친 알림, 필요한 설정 한 가지, 받은 알림, 내 캐릭터, 설정. */
 class MainActivity : Activity() {
+
+    companion object {
+        /** 이 화면을 보고 있을 때 새 알림이 오면 목록을 다시 그린다. */
+        var live: (() -> Unit)? = null
+    }
 
     private lateinit var holder: LinearLayout
 
@@ -24,12 +27,18 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.screen(this) { holder = it }
-        if (!Prefs.onboarded(this)) showOnboarding()
+        if (savedInstanceState == null && !Prefs.onboarded(this)) showOnboarding()
     }
 
     override fun onResume() {
         super.onResume()
         refresh()
+        live = { refresh() }
+    }
+
+    override fun onPause() {
+        live = null
+        super.onPause()
     }
 
     private fun refresh() {
@@ -38,7 +47,7 @@ class MainActivity : Activity() {
         val missed = items.count { it.state == Inbox.UNREAD || it.state == Inbox.WAITING }
 
         // 제목
-        holder.addView(Ui.text(this, null, "뾱알림", 20f, Ui.PRIMARY, true).apply { setPadding(d(4), d(8), 0, d(4)) })
+        holder.addView(Ui.text(this, null, "뾱알림", 20f, Ui.PRIMARY_DARK, true).apply { setPadding(d(4), d(8), 0, d(4)) })
 
         // 캐릭터와 놓친 알림 수
         holder.addView(CharacterView(this, Prefs.style(this)).apply {
@@ -63,7 +72,7 @@ class MainActivity : Activity() {
 
         // 내 캐릭터
         holder.addView(section("내 캐릭터"))
-        holder.addView(row("캐릭터 바꾸기", "기본 캐릭터나 AI로 만든 캐릭터를 골라요", thumb = true) {
+        holder.addView(row("캐릭터 바꾸기", "고르거나 직접 꾸며요", thumb = true) {
             startActivity(Intent(this, CharacterActivity::class.java))
         })
 
@@ -72,7 +81,7 @@ class MainActivity : Activity() {
         holder.addView(row("알림 접근", if (listenerGranted()) "켜짐" else "꺼짐") {
             disclose(
                 "알림 접근",
-                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 서버로 보내지 않습니다. 금융·보안 앱은 제목과 본문을 저장하지 않습니다."
+                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 금융·보안 앱의 제목과 본문, 인증번호가 든 내용은 저장하지 않습니다."
             ) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
         holder.addView(row("다른 앱 위에 표시", if (Settings.canDrawOverlays(this)) "켜짐" else "꺼짐") {
@@ -93,6 +102,12 @@ class MainActivity : Activity() {
             if (!on) Overlay.hide(this)
             refresh()
         })
+        if (Settings.canDrawOverlays(this)) holder.addView(row("시험 알림 띄워 보기", "") {
+            Prefs.setOverlayOn(this, true)
+            Inbox.upsert(this, packageName, "test", "뾱! 이렇게 튀어나와요", "나를 끌어서 옮기거나, 누르면 받은 알림이 열려요", Classifier.B)
+            Overlay.onImportant(this)
+            refresh()
+        })
         holder.addView(row("배터리 최적화 설정", "알림을 놓치지 않게") {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         })
@@ -108,8 +123,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL)))
         })
         holder.addView(row("저장된 알림 모두 지우기", "") { confirmDeleteAll() })
-        holder.addView(row("서버에 있는 내 데이터 지우기", "") { confirmDeleteServerData() })
-        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장하고, 7일이 지나면 자동으로 지워요. 알림 내용은 서버나 외부로 보내지 않아요.", 12f, Ui.MUTED).apply {
+        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장하고, 7일이 지나면 자동으로 지워요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요.", 12f, Ui.MUTED).apply {
             setPadding(d(4), d(12), d(4), 0)
         })
     }
@@ -149,7 +163,7 @@ class MainActivity : Activity() {
         val (title, sub, action) = when {
             !Prefs.onboarded(this) -> return null
             !listenerGranted() -> Triple("알림 접근을 켜 주세요", "다른 앱의 알림을 읽어 중요한 것만 모아요", {
-                disclose("알림 접근", "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 서버로 보내지 않습니다. 금융·보안 앱은 제목과 본문을 저장하지 않습니다.") {
+                disclose("알림 접근", "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 금융·보안 앱의 제목과 본문, 인증번호가 든 내용은 저장하지 않습니다.") {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
             })
@@ -184,9 +198,9 @@ class MainActivity : Activity() {
         head.addView(Ui.text(this, null, "${Classifier.label(this, item.pkg)} · ${gradeLabel(item.grade)}$count", 13f, Ui.MUTED).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        head.addView(Ui.text(this, null, "${ago(item.posted)} · ${stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY else Ui.MUTED, item.state == Inbox.UNREAD))
+        head.addView(Ui.text(this, null, "${ago(item.posted)} · ${stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY_DARK else Ui.MUTED, item.state == Inbox.UNREAD))
         card.addView(head)
-        Ui.text(this, card, item.title, 16f, bold = true).apply { setPadding(0, d(4), 0, 0) }
+        if (item.title.isNotBlank()) Ui.text(this, card, item.title, 16f, bold = true).apply { setPadding(0, d(4), 0, 0) }
         if (item.body.isNotEmpty()) Ui.text(this, card, item.body, 14f)
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -198,7 +212,7 @@ class MainActivity : Activity() {
             b.layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
             actions.addView(b)
         }
-        act("열기", true) { Inbox.setState(this, item.id, Inbox.READ); launch(item.pkg) }
+        act("열기", true) { Inbox.setState(this, item.id, Inbox.READ); if (!Opener.open(this, item)) toast("이 앱은 여기서 열 수 없어요") }
         act("나중에", false) { Inbox.setState(this, item.id, Inbox.WAITING) }
         act("완료", false) { Inbox.setState(this, item.id, Inbox.DONE) }
         // 자주 쓰지 않는 두 가지는 한 번 더 눌러야 나온다.
@@ -262,19 +276,6 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun confirmDeleteServerData() {
-        AlertDialog.Builder(this)
-            .setTitle("서버에 있는 데이터를 지울까요?")
-            .setMessage("AI 캐릭터를 만들 때 서버에 등록된 익명 번호와 사용 기록이 지워집니다. 이 기기에 저장된 알림과 캐릭터는 그대로입니다.")
-            .setPositiveButton("지우기") { _, _ ->
-                Api.deleteServerData(this) { ok ->
-                    toast(if (ok) "서버 데이터를 지웠어요" else "지우지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요")
-                }
-            }
-            .setNegativeButton("취소") { _, _ -> }
-            .show()
-    }
-
     private fun showOnboarding() {
         startActivity(Intent(this, OnboardingActivity::class.java))
     }
@@ -283,10 +284,6 @@ class MainActivity : Activity() {
 
     private fun listenerGranted() =
         NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
-
-    private fun launch(pkg: String) {
-        packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
-    }
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

@@ -1,0 +1,64 @@
+name: app
+on: { push: { branches: [main, play-ready] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: mkdir apks && set -o pipefail && android/gradlew -p android assembleDebug assembleRelease bundleRelease lintRelease --no-daemon --continue 2>&1 | tee apks/gradle.txt
+      - run: |
+          cd android/app/build/outputs
+          cp apk/debug/*.apk ../../../../apks/debug.apk
+          cp apk/release/*.apk ../../../../apks/release-unsigned.apk
+          cp bundle/release/*.aab ../../../../apks/release-unsigned.aab
+      - if: always()
+        run: mkdir -p apks && cp android/app/build/reports/lint-results-release.txt apks/ || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: apks, path: apks }
+  device:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 36] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/t.jks -storepass android -alias t -keyalg RSA -validity 10 -dname CN=test
+          $BT/zipalign -f 4 apks/release-unsigned.apk /tmp/release.apk && $BT/apksigner sign --ks /tmp/t.jks --ks-pass pass:android /tmp/release.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 android/e2e/run.py apks/debug.apk shots /tmp/release.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.api }}", path: shots }
+  # 서명 안 된 앱과 시험 결과를 app-build 가지에 둔다. 서명은 키가 있는 컴퓨터에서 한다.
+  publish:
+    needs: [app, device]
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/b }
+      - run: |
+          cd /tmp/b && echo "$GITHUB_SHA" > commit.txt
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json # 앱 파일용 가지는 웹사이트로 내보내지 않는다
+          git init -q -b app-build && git add . && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "build $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" app-build

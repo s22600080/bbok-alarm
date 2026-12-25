@@ -4,14 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 /**
@@ -24,11 +28,13 @@ object Overlay {
     private var app: Context? = null
     private var root: View? = null
     private var listBox: LinearLayout? = null
+    private var panel: View? = null
+    private var badge: TextView? = null
     private var characterView: CharacterView? = null
 
     fun onImportant(c: Context) {
         val a = c.applicationContext
-        if (root == null) show(a)
+        if (root == null) show(a) else pop()
         refresh()
     }
 
@@ -37,23 +43,38 @@ object Overlay {
         characterView?.setStyle(Prefs.style(c.applicationContext))
     }
 
+    /** 뾱: 작게 시작해 살짝 넘치게 커졌다가 제 크기로 돌아온다. 휴대폰에서 움직임을 꺼 두면 바로 나타난다. */
+    private fun pop() {
+        val v = characterView?.parent as? View ?: return
+        v.scaleX = 0.2f
+        v.scaleY = 0.2f
+        v.animate().scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(OvershootInterpolator(3f)).start()
+    }
+
     private fun show(a: Context) {
         if (!Settings.canDrawOverlays(a)) return
+        Ui.follow(a)
         val d = { v: Int -> (v * a.resources.displayMetrics.density).toInt() }
 
         val list = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(d(16), d(12), d(16), d(14))
-            background = Ui.round(a, Color.WHITE, 24)
+        }
+        // 알림이 많거나 화면이 낮아도 캐릭터 자리를 남기고 안에서 밀어 본다.
+        val scroll = object : ScrollView(a) {
+            override fun onMeasure(w: Int, h: Int) =
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels - d(200), MeasureSpec.AT_MOST))
+        }.apply {
+            background = Ui.round(a, Ui.CARD, 24)
             elevation = d(8).toFloat()
             layoutParams = LinearLayout.LayoutParams(d(300), LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(8) }
             visibility = View.GONE
+            addView(list)
         }
         val character = CharacterView(a, Prefs.style(a)).apply {
-            layoutParams = LinearLayout.LayoutParams(d(72), d(72))
-            contentDescription = "뾱알림 캐릭터"
+            layoutParams = FrameLayout.LayoutParams(d(72), d(72), Gravity.BOTTOM or Gravity.START)
             setOnClickListener {
-                list.visibility = if (list.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                scroll.visibility = if (scroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
                 refresh()
             }
             setOnLongClickListener {
@@ -61,11 +82,27 @@ object Overlay {
                 true
             }
         }
+        val count = Ui.text(a, null, "", 12f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            minWidth = d(22)
+            setPadding(d(6), 0, d(6), 0)
+            background = Ui.round(a, 0xFFD6336C.toInt(), 11)
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, d(22), Gravity.TOP or Gravity.END).apply { topMargin = d(10); marginEnd = d(6) }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val body = FrameLayout(a).apply {
+            layoutParams = LinearLayout.LayoutParams(d(80), d(78))
+            pivotX = d(40).toFloat()
+            pivotY = d(78).toFloat()
+            addView(character)
+            addView(count)
+        }
         val box = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
-            addView(list)
-            addView(character)
+            clipChildren = false
+            addView(scroll)
+            addView(body)
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -75,19 +112,68 @@ object Overlay {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.END
-            x = d(16)
-            y = d(120)
+            val (sx, sy) = Prefs.spot(a)
+            x = d(sx)
+            y = d(sy)
         }
+        dragging(a, character, box, params)
         try {
             (a.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(box, params)
             app = a
             root = box
             listBox = list
+            panel = scroll
+            badge = count
             characterView = character
+            pop()
             handler.removeCallbacks(watch)
             if (Foreground.hasAccess(a)) handler.post(watch)
         } catch (_: Exception) {
             app = null
+        }
+    }
+
+    /** 캐릭터를 손가락으로 끌면 창이 따라오고, 놓은 자리를 기억한다. 짧게 누르거나 길게 누르는 것은 그대로 둔다. */
+    private fun dragging(a: Context, handle: View, box: View, params: WindowManager.LayoutParams) {
+        val wm = a.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val slop = ViewConfiguration.get(a).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var moving = false
+        fun follow(v: View, e: MotionEvent) {
+            val m = a.resources.displayMetrics
+            params.x = (startX - (e.rawX - downX)).toInt().coerceIn(0, maxOf(0, m.widthPixels - v.width))
+            params.y = (startY - (e.rawY - downY)).toInt().coerceIn(0, maxOf(0, m.heightPixels - v.height * 2))
+            if (root === box) wm.updateViewLayout(box, params)
+        }
+        handle.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; startX = params.x; startY = params.y; moving = false
+                    v.onTouchEvent(e)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!moving && maxOf(kotlin.math.abs(e.rawX - downX), kotlin.math.abs(e.rawY - downY)) > slop) {
+                        moving = true
+                        panel?.visibility = View.GONE
+                        val stop = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                        v.onTouchEvent(stop)
+                        stop.recycle()
+                    }
+                    if (moving) follow(v, e)
+                    true
+                }
+                else -> {
+                    if (moving) {
+                        if (e.actionMasked == MotionEvent.ACTION_UP) follow(v, e) // 느린 폰에서도 손을 뗀 자리에 놓는다
+                        val k = a.resources.displayMetrics.density
+                        Prefs.setSpot(a, (params.x / k).toInt(), (params.y / k).toInt())
+                        true
+                    } else v.onTouchEvent(e)
+                }
+            }
         }
     }
 
@@ -114,6 +200,13 @@ object Overlay {
             return
         }
 
+        Ui.follow(a)
+        panel?.background = Ui.round(a, Ui.CARD, 24)
+        badge?.apply {
+            text = if (unread > 99) "99+" else "$unread"
+            visibility = if (unread > 0) View.VISIBLE else View.GONE
+        }
+        characterView?.contentDescription = if (unread > 0) "뾱알림, 새 알림 ${unread}개" else "뾱알림"
         box.removeAllViews()
         val header = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -141,7 +234,7 @@ object Overlay {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
             }
             card.addView(Ui.text(a, null, Classifier.label(a, item.pkg), 12f, Ui.MUTED))
-            card.addView(Ui.text(a, null, item.title, 15f, Ui.INK, true))
+            if (item.title.isNotBlank()) card.addView(Ui.text(a, null, item.title, 15f, Ui.INK, true))
             if (item.body.isNotEmpty()) {
                 card.addView(Ui.text(a, null, item.body, 13f, Ui.MUTED).apply { maxLines = 2 })
             }
@@ -163,7 +256,8 @@ object Overlay {
             }
             chipButton("열기", true) {
                 Inbox.setState(a, item.id, Inbox.READ)
-                launch(a, item.pkg)
+                Opener.open(a, item)
+                panel?.visibility = View.GONE
                 refresh()
             }
             chipButton("완료", false) {
@@ -174,13 +268,6 @@ object Overlay {
             box.addView(card)
         }
         box.addView(Ui.text(a, null, "원래 앱의 알림은 그대로 남아 있어요", 12f, Ui.MUTED).apply { setPadding(0, d(10), 0, 0) })
-    }
-
-    private fun launch(c: Context, pkg: String) {
-        c.packageManager.getLaunchIntentForPackage(pkg)?.let {
-            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            c.startActivity(it)
-        }
     }
 
     fun hide(c: Context) {
@@ -194,6 +281,8 @@ object Overlay {
         }
         root = null
         listBox = null
+        panel = null
+        badge = null
         characterView = null
         app = null
     }
