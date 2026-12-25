@@ -1,11 +1,15 @@
 package kr.bbok.ppyok
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Toast
 
 /** 내 캐릭터 고르기: 준비된 캐릭터를 누르면 바로 바뀌고, 고른 것을 더 꾸밀 수 있다. */
 class CharacterActivity : Activity() {
@@ -30,6 +34,43 @@ class CharacterActivity : Activity() {
         )
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) fromWeb(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fromWeb(intent)
+    }
+
+    /** 웹에서 꾸민 캐릭터가 오면 보여 주고, 바꿀지 물어본다. 묻지 않고 바꾸지 않는다. */
+    private fun fromWeb(i: Intent?) {
+        if (i?.data == null) return
+        val parts = Share.read(i.data)
+        if (parts == null) {
+            Toast.makeText(this, "캐릭터 링크를 읽지 못했어요", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("이 캐릭터로 바꿀까요?")
+            .setView(FrameLayout(this).apply {
+                addView(CharacterView(this@CharacterActivity, CharacterStyle(parts)).apply {
+                    layoutParams = FrameLayout.LayoutParams(d(180), d(180), Gravity.CENTER)
+                    contentDescription = "웹에서 온 캐릭터"
+                })
+            })
+            .setPositiveButton("바꾸기") { _, _ -> use(parts) }
+            .setNegativeButton("그대로 두기", null)
+            .show()
+    }
+
+    private fun use(parts: Parts) {
+        Prefs.setStyle(this, CharacterStyle(parts))
+        Overlay.restyle(this)
+        render()
+    }
+
     override fun onResume() {
         super.onResume()
         render()
@@ -51,6 +92,18 @@ class CharacterActivity : Activity() {
             })
             root.addView(Ui.space(this, 16))
             root.addView(Ui.primaryButton(this, "직접 꾸미기") { startActivity(Intent(this, DecorateActivity::class.java)) })
+            root.addView(Ui.text(this, null, "웹에서 꾸미기", 15f, Ui.PRIMARY_DARK, true).apply {
+                gravity = Gravity.CENTER
+                minHeight = d(48)
+                contentDescription = "웹에서 꾸미기, 브라우저로 열림"
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Share.link(Prefs.style(this@CharacterActivity).parts)).addCategory(Intent.CATEGORY_BROWSABLE))
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(this@CharacterActivity, "브라우저가 없어요", Toast.LENGTH_LONG).show()
+                    }
+                }
+            })
             root.addView(Ui.text(this, null, "바로 쓰는 캐릭터", 16f, bold = true).apply { setPadding(d(4), d(24), 0, d(10)) })
             for (three in ready.chunked(3)) {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -94,9 +147,7 @@ class CharacterActivity : Activity() {
         setPadding(d(4), d(10), d(4), d(10))
         contentDescription = name + if (on) ", 사용 중" else ""
         setOnClickListener {
-            Prefs.setStyle(this@CharacterActivity, CharacterStyle(parts))
-            Overlay.restyle(this@CharacterActivity)
-            render()
+            use(parts)
         }
         addView(CharacterView(this@CharacterActivity, CharacterStyle(parts)).apply { layoutParams = Ui.lp(d(76), d(76)) })
         addView(Ui.text(this@CharacterActivity, null, name, 13f, if (on) Ui.PRIMARY_DARK else Ui.MUTED, on).apply { gravity = Gravity.CENTER })

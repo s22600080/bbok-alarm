@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>뾱알림 캐릭터 꾸미기</title>
+<meta name="description" content="뾱알림 캐릭터를 웹에서 꾸미고 앱으로 보냅니다. 서버에 저장하지 않습니다.">
+<style>
+:root{--bg:#FBF7F0;--card:#fff;--ink:#2B2433;--sub:#6A6073;--soft:#EFE8FA;--main:#6B4FA8;--line:#E4DDF3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+h1{font-size:26px;line-height:1.3;margin:0}h2{font-size:16px;margin:18px 0 8px}p{margin:4px 0}.sub{color:var(--sub);font-size:14px}
+a{color:var(--main)}button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:10px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.main{background:var(--main);color:#fff;box-shadow:none;font-weight:700}
+#show{background:var(--soft);border-radius:32px;text-align:center;padding:12px}#show svg{width:min(260px,60vw);height:auto;overflow:visible}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabs button{flex:none;min-height:44px}.tabs [aria-pressed=true]{background:var(--main);color:#fff;box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.grid button{padding:8px 4px;font-size:13px;line-height:1.3;display:grid;justify-items:center;gap:4px;align-content:start}.grid svg{width:64px;height:64px;overflow:hidden}
+[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--main)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:48px;padding:0;border-radius:50%}.sw input{width:60px;height:48px;border:0;background:none;padding:0}
+label{display:grid;gap:4px;font-size:14px}input[type=range]{width:100%;accent-color:var(--main);min-height:32px}
+input[type=text]{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff}
+#say{min-height:1.6em;color:var(--main);font-weight:600}
+@media(max-width:819px){main{display:block}.left{display:contents}#show{position:sticky;top:8px;z-index:2;margin-top:16px;padding:6px;border-radius:24px}#show svg{width:132px}}
+@media(min-width:820px){main{grid-template-columns:340px minmax(0,1fr)}header{grid-column:1/-1}.left{position:sticky;top:16px;align-self:start}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>캐릭터 꾸미기</h1><p class="sub">여기서 꾸민 캐릭터를 뾱알림 앱으로 보내고, 앱의 캐릭터를 여기로 가져와요. 캐릭터는 주소 안에만 담기고 서버에 저장되지 않아요. 받은 알림은 웹으로 오지 않아요.</p></header>
+<section class="left">
+  <div id="show"></div>
+  <p id="say" role="status"></p>
+  <div class="row"><button id="undo" type="button">되돌리기</button><button id="mix" type="button">마음대로 섞기</button></div>
+  <h2>앱으로 보내기</h2>
+  <div class="row"><button class="main" id="send" type="button">앱으로 보내기</button><button id="copy" type="button">링크 복사</button></div>
+  <p class="sub" id="how"></p>
+  <details><summary>받은 링크 열기</summary><label>앱이나 다른 기기에서 받은 링크<input type="text" id="got" autocomplete="off"></label><button id="open" type="button" style="margin-top:8px">열기</button></details>
+</section>
+<section>
+  <h2>바로 쓰는 캐릭터</h2><div class="grid" id="ready"></div>
+  <h2>직접 꾸미기</h2><div class="tabs" id="tabs" role="group" aria-label="꾸밀 곳"></div><div id="opts"></div>
+  <p class="sub"><a href="/">뾱알림 소개</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</section>
+</main>
+<script src="parts.js"></script>
+<script src="character.js"></script>
+</body>
+</html>

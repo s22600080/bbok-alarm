@@ -1,9 +1,0 @@
-.git
-android
-spike-android
-spike-ppyok
-docs
-history
-**/node_modules
-server/dist
-server/data
