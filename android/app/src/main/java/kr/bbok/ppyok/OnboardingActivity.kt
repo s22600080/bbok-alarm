@@ -12,6 +12,12 @@ class OnboardingActivity : Activity() {
 
     private fun d(v: Int) = Ui.dp(this, v)
 
+    /** 겹쳐 떠 있던 안내는 이미 동의했으면 스스로 닫는다. */
+    override fun onResume() {
+        super.onResume()
+        if (Prefs.onboarded(this)) finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.screen(this) { root ->

@@ -27,7 +27,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.screen(this) { holder = it }
-        if (!Prefs.onboarded(this)) showOnboarding()
+        if (savedInstanceState == null && !Prefs.onboarded(this)) showOnboarding()
     }
 
     override fun onResume() {
