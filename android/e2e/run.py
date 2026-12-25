@@ -216,7 +216,10 @@ def _():
     sh('settings put system font_scale 1.5'); time.sleep(1.5); start(); top(); shot('24-big'); scroll_to('시험 알림 띄워 보기'); shot('25-big-settings'); sh('settings put system font_scale 1.0'); time.sleep(1.5)
 @check('7일이 지나면 지워진다')
 def _():
-    sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); wait('아직 받은 알림이 없어요', 10); shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); end = time.time() + 15
+    while time.time() < end and not find('아직 받은 알림이 없어요'): time.sleep(.5)
+    left = '' if find('아직 받은 알림이 없어요') else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    if left: raise AssertionError('남은 화면: ' + left)
 @check('앱이 멈추거나 꺼지지 않았다')
 def _():
     m = re.search(r'(FATAL EXCEPTION.*\n.*ppyok.*\n.*|ANR in kr\.bbok\.ppyok.*)', sh('logcat -d -b crash,main,system'))
