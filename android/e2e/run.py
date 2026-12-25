@@ -42,7 +42,7 @@ def gone(t, sec=10):
     raise AssertionError(f'아직 보임: {t}')
 def back(): sh('input keyevent BACK'); time.sleep(1.2)
 def start(): sh(f'am start -W -f 0x14000000 -n {PKG}/.MainActivity'); time.sleep(1.5)
-def focus(): return re.search(r'mCurrentFocus.*', sh('dumpsys window'))[0]
+def focus(): return ' '.join(re.findall(r'topResumedActivity=.*', sh('dumpsys activity activities'))) # 창 이름보다 덜 늦다
 
 def check(name):
     def run(f):
@@ -95,9 +95,9 @@ def _():
 def _():
     tap('^허용하기$'); wait('밖으로 보내지 않습니다'); shot('03-why'); tap('^계속$|^CONTINUE$'); end = time.time() + 20
     while 'settings' not in focus().lower() and time.time() < end: time.sleep(1)
-    shot('04-settings')
-    if 'settings' not in focus().lower(): raise AssertionError(focus())
+    shot('04-settings'); seen = focus()
     sh(f'cmd notification allow_listener {PKG}/{PKG}.AlarmListener; appops set {PKG} SYSTEM_ALERT_WINDOW allow'); time.sleep(2); start(); gone('켜 주세요')
+    if 'settings' not in seen.lower(): raise AssertionError(seen)
 @check('시험 알림을 누르면 캐릭터가 튀어나온다')
 def _():
     n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2)
