@@ -49,6 +49,12 @@ object Prefs {
         sp(c).edit().putInt("spot_x", x).putInt("spot_y", y).apply()
     }
 
+    fun tone(c: Context): Tone? = Tone.from(sp(c).getString("tone", null))
+
+    fun setTone(c: Context, tone: Tone?) {
+        sp(c).edit().putString("tone", tone?.name).apply()
+    }
+
     fun style(c: Context): CharacterStyle = CharacterStyle.fromJson(sp(c).getString("style", null))
 
     fun setStyle(c: Context, style: CharacterStyle) {
