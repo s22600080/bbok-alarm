@@ -142,6 +142,12 @@ object Overlay {
         var startX = 0
         var startY = 0
         var moving = false
+        fun follow(v: View, e: MotionEvent) {
+            val m = a.resources.displayMetrics
+            params.x = (startX - (e.rawX - downX)).toInt().coerceIn(0, maxOf(0, m.widthPixels - v.width))
+            params.y = (startY - (e.rawY - downY)).toInt().coerceIn(0, maxOf(0, m.heightPixels - v.height * 2))
+            if (root === box) wm.updateViewLayout(box, params)
+        }
         handle.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -156,16 +162,12 @@ object Overlay {
                         v.onTouchEvent(stop)
                         stop.recycle()
                     }
-                    if (moving) {
-                        val m = a.resources.displayMetrics
-                        params.x = (startX - (e.rawX - downX)).toInt().coerceIn(0, maxOf(0, m.widthPixels - v.width))
-                        params.y = (startY - (e.rawY - downY)).toInt().coerceIn(0, maxOf(0, m.heightPixels - v.height * 2))
-                        if (root === box) wm.updateViewLayout(box, params)
-                    }
+                    if (moving) follow(v, e)
                     true
                 }
                 else -> {
                     if (moving) {
+                        if (e.actionMasked == MotionEvent.ACTION_UP) follow(v, e) // 느린 폰에서도 손을 뗀 자리에 놓는다
                         val k = a.resources.displayMetrics.density
                         Prefs.setSpot(a, (params.x / k).toInt(), (params.y / k).toInt())
                         true
