@@ -53,7 +53,8 @@ class AlarmListener : NotificationListenerService() {
         val words = if (secure) "" else text(n, Notification.EXTRA_TEXT)
         val body = if (Classifier.hasCode("$title $words")) "인증번호 알림이라 내용은 저장하지 않았어요" else words
 
-        Inbox.upsert(this, pkg, sbn.key, title, body, grade)
+        if (Inbox.upsert(this, pkg, sbn.key, title, body, grade) == Inbox.SNOOZED) return
+        Snooze.wake(this) // 휴대폰이 알람을 늦췄어도 다른 알림이 온 김에 챙긴다
 
         if (!secure && !quiet && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
             Overlay.onImportant(this)

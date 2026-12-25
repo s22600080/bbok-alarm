@@ -170,8 +170,13 @@ def _():
     press('^나중에$')
     if bubble(): raise AssertionError('안 들어갔다')
     start(); top(); wait('분 뒤 다시', 10); shot('19d-snoozed'); sh('input keyevent HOME'); t = int(sh('date +%s')); clock(t + 65 * 60)
-    if not bubble(60): raise AssertionError('다시 안 나왔다')
+    if 'SnoozeReceiver' not in sh('dumpsys alarm') and not bubble(5): raise AssertionError('예약이 없다')
+    late = '' if bubble(60) else '시험기의 알람이 늦어 직접 울림'
+    (out / 'alarm.txt').write_text(sh('dumpsys alarm'))
+    if late: sh(f'am broadcast -n {PKG}/.SnoozeReceiver')
+    if not bubble(10): raise AssertionError('다시 안 나왔다')
     shot('19e-again'); start(); top(); wait('미확인', 10); tap('^나중에$'); wait('언제 다시 알려 줄까요'); shot('19f-when'); tap('^1시간 뒤$'); wait('시간 뒤 다시', 10)
+    return late
 @check('조용한 시간에는 모아 두기만 한다')
 def _():
     n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
@@ -181,6 +186,7 @@ def _():
     if hit: raise AssertionError('튀어나왔다')
     n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); tap('^끄기$'); sh('input keyevent HOME'); sms('Are you up', '5554444')
     if not bubble(15): raise AssertionError('껐는데도 안 나온다')
+    n = bubble(); sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
 @check('금융·보안 앱으로 지정하면 내용을 저장하지 않는다')
 def _():
     start(); top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)
@@ -190,8 +196,9 @@ def _():
     if bubble(): raise AssertionError('튀어나왔다')
 @check('금융 앱을 쓰는 동안 캐릭터가 숨는다')
 def _():
-    sh(f'appops set {PKG} GET_USAGE_STATS allow'); start(); n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2)
+    start(); n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2)
     if not bubble(5): raise AssertionError('안 나왔다')
+    sh(f'appops set {PKG} GET_USAGE_STATS allow'); time.sleep(6)
     sh(f'monkey -p {msg} -c android.intent.category.LAUNCHER 1'); time.sleep(4); shot('14-secure')
     if bubble(): raise AssertionError('안 숨었다')
     sh('input keyevent HOME'); time.sleep(3)

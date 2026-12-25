@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // 스토어에 올릴 때마다 커져야 한다. 출시 워크플로가 실행 번호를 넣는다.
-        versionCode = System.getenv("PPYOK_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "1.0.0"
+        versionCode = System.getenv("PPYOK_VERSION_CODE")?.toIntOrNull() ?: 2
+        versionName = "1.1.0"
         buildConfigField("String", "PRIVACY_URL", "\"https://bbok-alarm.vercel.app/privacy.html\"")
     }
 

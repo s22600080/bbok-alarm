@@ -33,6 +33,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Snooze.wake(this)
         refresh()
         live = { refresh() }
     }

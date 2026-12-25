@@ -28,7 +28,7 @@ object Foreground {
         if (!hasAccess(c)) return null
         val usm = c.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val stale = lastQuery == 0L || now - lastQuery > 60 * 60 * 1000
+        val stale = lastQuery == 0L || now - lastQuery > 60 * 60 * 1000 || now < lastQuery // 시계를 뒤로 돌렸을 때도 처음부터
         if (stale) lastPkg = null
         val events = usm.queryEvents(if (stale) now - 10 * 60 * 1000 else lastQuery, now)
         val event = UsageEvents.Event()

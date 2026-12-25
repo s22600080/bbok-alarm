@@ -36,6 +36,7 @@ object Inbox {
     const val READ = "read"
     const val WAITING = "waiting"
     const val DONE = "done"
+    const val SNOOZED = -2L
 
     private const val RETENTION_MS = 7L * 24 * 60 * 60 * 1000
 
@@ -75,8 +76,10 @@ object Inbox {
     private fun Cursor.lng(name: String) = getLong(getColumnIndexOrThrow(name))
     private fun Cursor.num(name: String) = getInt(getColumnIndexOrThrow(name))
 
-    /** 같은 알림 키가 다시 오면 새 항목을 만들지 않고 기존 항목을 갱신한다(3.5 연속 알림 통합). */
-    @Synchronized
+    /**
+     * 같은 알림 키가 다시 오면 새 항목을 만들지 않고 기존 항목을 갱신한다(3.5 연속 알림 통합).
+     * 저장한 줄의 번호. 미뤄 둔 알림이 그대로 다시 왔으면 아무것도 바꾸지 않고 [SNOOZED]를 준다.
+     */
     fun upsert(c: Context, pkg: String, key: String, title: String, body: String, grade: String): Long {
         val db = open(c)
         val now = System.currentTimeMillis()
@@ -93,12 +96,15 @@ object Inbox {
             put("snooze_until", 0)
         }
         db.query(
-            "items", arrayOf("id", "group_count"),
+            "items", arrayOf("id", "group_count", "state", "snooze_until", "title", "body"),
             "key_hash = ? AND state != ?", arrayOf(kh, DONE),
             null, null, "posted DESC", "1"
         ).use { cur ->
             if (cur.moveToFirst()) {
                 val id = cur.getLong(0)
+                // 앱이 같은 알림을 그대로 다시 올리는 일이 잦다. 미뤄 둔 것은 그 시각까지 그대로 둔다.
+                val same = dec(cur.getString(4)) == title.take(120) && dec(cur.getString(5)) == body.take(300)
+                if (same && cur.getString(2) == WAITING && cur.getLong(3) > now) return SNOOZED
                 values.put("group_count", cur.getInt(1) + 1)
                 db.update("items", values, "id = ?", arrayOf(id.toString()))
                 return id

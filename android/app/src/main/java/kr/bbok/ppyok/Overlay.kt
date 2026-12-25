@@ -136,7 +136,7 @@ object Overlay {
             characterView = character
             pop()
             handler.removeCallbacks(watch)
-            if (Foreground.hasAccess(a)) handler.post(watch)
+            handler.post(watch)
         } catch (_: Exception) {
             app = null
         }
@@ -192,7 +192,8 @@ object Overlay {
             val fg = Foreground.current(a)
             val secure = fg != null && Classifier.isSecure(a, fg)
             root?.visibility = if (secure) View.GONE else View.VISIBLE
-            handler.postDelayed(this, 1000)
+            // 떠 있는 동안 사용 기록 접근을 켜도 알아채게 계속 본다
+            handler.postDelayed(this, if (Foreground.hasAccess(a)) 1000 else 5000)
         }
     }
 
