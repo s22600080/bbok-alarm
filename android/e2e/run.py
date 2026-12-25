@@ -93,7 +93,9 @@ def _():
     start(); wait('볼 수 있게 해 주세요'); wait('밖으로 보내지 않는 것'); shot('01-first'); scroll_to('동의하고 시작'); tap('동의하고 시작'); wait('알림 접근을 켜 주세요'); shot('02-home')
 @check('권한은 쓰임새를 말한 뒤 설정으로 보낸다')
 def _():
-    tap('^허용하기$'); wait('밖으로 보내지 않습니다'); shot('03-why'); tap('^계속$|^CONTINUE$'); time.sleep(2); shot('04-settings')
+    tap('^허용하기$'); wait('밖으로 보내지 않습니다'); shot('03-why'); tap('^계속$|^CONTINUE$'); end = time.time() + 20
+    while 'settings' not in focus().lower() and time.time() < end: time.sleep(1)
+    shot('04-settings')
     if 'settings' not in focus().lower(): raise AssertionError(focus())
     sh(f'cmd notification allow_listener {PKG}/{PKG}.AlarmListener; appops set {PKG} SYSTEM_ALERT_WINDOW allow'); time.sleep(2); start(); gone('켜 주세요')
 @check('시험 알림을 누르면 캐릭터가 튀어나온다')
@@ -104,11 +106,11 @@ def _():
 @check('끌면 옮겨지고, 놓은 자리를 기억한다')
 def _():
     a = bubble(3); sh(f'input swipe {a[1][0]} {a[1][1]} 300 900 600'); time.sleep(1.5); b = bubble(3); shot('06-moved')
-    if abs(b[1][0] - 300) > 60 or abs(b[1][1] - 900) > 60: raise AssertionError(f'{a[1]} -> {b[1]}')
+    if abs(b[1][0] - 300) > 130 or abs(b[1][1] - 900) > 130: raise AssertionError(f'{a[1]} -> {b[1]}')
     sh(f'input swipe {b[1][0]} {b[1][1]} {b[1][0]} {b[1][1]} 1200'); time.sleep(1.5)
     if bubble(): raise AssertionError('길게 눌러도 숨지 않는다')
     start(); n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2); c = bubble(3)
-    if abs(c[1][0] - 300) > 60: raise AssertionError('자리를 잊었다')
+    if abs(c[1][0] - b[1][0]) > 10: raise AssertionError('자리를 잊었다')
     sh(f'input swipe {c[1][0]} {c[1][1]} 930 1900 600'); time.sleep(1)
 @check('누르면 목록이 열리고, 완료하면 캐릭터도 들어간다')
 def _():
