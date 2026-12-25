@@ -26,6 +26,7 @@ class AlarmListener : NotificationListenerService() {
     override fun onListenerConnected() {
         live = this
         Inbox.purgeExpired(this)
+        Snooze.wake(this)
     }
 
     override fun onListenerDisconnected() {
@@ -45,14 +46,15 @@ class AlarmListener : NotificationListenerService() {
         val ranked = rankingMap.getRanking(sbn.key, ranking)
         val importance = if (ranked) ranking.importance else NotificationManager.IMPORTANCE_DEFAULT
         // 방해 금지 중이면 모아 두기만 하고 튀어나오지 않는다.
-        val quiet = ranked && !ranking.matchesInterruptionFilter()
+        val quiet = (ranked && !ranking.matchesInterruptionFilter()) || (grade != Classifier.A && Quiet.now(this))
 
         val secure = Classifier.isSecure(this, pkg)
         val title = if (secure) "금융·보안 앱 알림" else text(n, Notification.EXTRA_TITLE)
         val words = if (secure) "" else text(n, Notification.EXTRA_TEXT)
         val body = if (Classifier.hasCode("$title $words")) "인증번호 알림이라 내용은 저장하지 않았어요" else words
 
-        Inbox.upsert(this, pkg, sbn.key, title, body, grade)
+        if (Inbox.upsert(this, pkg, sbn.key, title, body, grade) == Inbox.SNOOZED) return
+        Snooze.wake(this) // 휴대폰이 알람을 늦췄어도 다른 알림이 온 김에 챙긴다
 
         if (!secure && !quiet && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
             Overlay.onImportant(this)

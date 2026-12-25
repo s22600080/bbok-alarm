@@ -49,6 +49,14 @@ object Prefs {
         sp(c).edit().putInt("spot_x", x).putInt("spot_y", y).apply()
     }
 
+    fun quietOn(c: Context): Boolean = sp(c).getBoolean("quiet_on", false)
+    fun quietStart(c: Context): Int = sp(c).getInt("quiet_start", 23 * 60)
+    fun quietEnd(c: Context): Int = sp(c).getInt("quiet_end", 7 * 60 + 30)
+
+    fun setQuiet(c: Context, on: Boolean, start: Int = quietStart(c), end: Int = quietEnd(c)) {
+        sp(c).edit().putBoolean("quiet_on", on).putInt("quiet_start", start).putInt("quiet_end", end).apply()
+    }
+
     fun tone(c: Context): Tone? = Tone.from(sp(c).getString("tone", null))
 
     fun setTone(c: Context, tone: Tone?) {

@@ -17,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 /**
  * 다른 앱 위에 뜨는 캐릭터와 알림 목록.
@@ -40,7 +41,15 @@ object Overlay {
 
     /** 앱에서 캐릭터를 바꾸면 떠 있는 캐릭터에도 바로 반영한다. */
     fun restyle(c: Context) {
-        characterView?.setStyle(Prefs.style(c.applicationContext))
+        characterView?.setStyle(face(c.applicationContext, urgent))
+    }
+
+    private var urgent = false
+
+    /** 긴급 알림이 기다리는 동안에는 눈을 크게 뜬 놀란 얼굴을 한다. 저장된 모습은 바뀌지 않는다. */
+    private fun face(a: Context, urgent: Boolean): CharacterStyle {
+        val s = Prefs.style(a)
+        return if (urgent) s.copy(parts = s.parts.copy(eyes = "alerteyes", mouth = "o")) else s
     }
 
     /** 뾱: 작게 시작해 살짝 넘치게 커졌다가 제 크기로 돌아온다. 휴대폰에서 움직임을 꺼 두면 바로 나타난다. */
@@ -127,7 +136,7 @@ object Overlay {
             characterView = character
             pop()
             handler.removeCallbacks(watch)
-            if (Foreground.hasAccess(a)) handler.post(watch)
+            handler.post(watch)
         } catch (_: Exception) {
             app = null
         }
@@ -183,7 +192,8 @@ object Overlay {
             val fg = Foreground.current(a)
             val secure = fg != null && Classifier.isSecure(a, fg)
             root?.visibility = if (secure) View.GONE else View.VISIBLE
-            handler.postDelayed(this, 1000)
+            // 떠 있는 동안 사용 기록 접근을 켜도 알아채게 계속 본다
+            handler.postDelayed(this, if (Foreground.hasAccess(a)) 1000 else 5000)
         }
     }
 
@@ -191,7 +201,7 @@ object Overlay {
         val a = app ?: return
         val box = listBox ?: return
         val d = { v: Int -> (v * a.resources.displayMetrics.density).toInt() }
-        val items = Inbox.list(a, 20).filter { it.state != Inbox.DONE }
+        val items = Inbox.list(a, 20).filter { it.state != Inbox.DONE && !it.snoozed }
         val unread = items.count { it.state == Inbox.UNREAD }
 
         // 보여 줄 알림이 없으면 캐릭터도 거둔다.
@@ -200,6 +210,8 @@ object Overlay {
             return
         }
 
+        urgent = items.any { it.grade == Classifier.A && it.state == Inbox.UNREAD }
+        characterView?.setStyle(face(a, urgent))
         Ui.follow(a)
         panel?.background = Ui.round(a, Ui.CARD, 24)
         badge?.apply {
@@ -227,7 +239,6 @@ object Overlay {
         })
         box.addView(header)
         Prefs.tone(a)?.takeIf { unread > 0 }?.let { tone ->
-            val urgent = items.any { it.grade == "A" && it.state == Inbox.UNREAD }
             box.addView(Ui.text(a, null, tone.line(unread, urgent), 13f, Ui.PRIMARY_DARK).apply { setPadding(0, 0, 0, d(2)) })
         }
         items.take(4).forEach { item ->
@@ -262,6 +273,11 @@ object Overlay {
                 Inbox.setState(a, item.id, Inbox.READ)
                 Opener.open(a, item)
                 panel?.visibility = View.GONE
+                refresh()
+            }
+            chipButton("나중에", false) {
+                Snooze.set(a, item.id, Snooze.QUICK)
+                Toast.makeText(a, "${Snooze.QUICK}분쯤 뒤에 다시 알려 줄게요", Toast.LENGTH_SHORT).show()
                 refresh()
             }
             chipButton("완료", false) {

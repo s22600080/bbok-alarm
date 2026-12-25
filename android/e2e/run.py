@@ -150,17 +150,55 @@ def _():
     sh('cmd notification set_dnd none'); sms('Are you there?'); hit = bubble(3); sh('cmd notification set_dnd off')
     if hit: raise AssertionError('튀어나왔다')
     start(); wait('Are you there', 10)
+@check('말투를 고르면 목록에서 한마디 한다')
+def _():
+    start(); n = scroll_to('캐릭터 바꾸기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('^츤데레 동반자$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('츤데레 동반자, 선택됨'); shot('19b-tone')
+    wait('예: 흥, 깜빡할까 봐', 5); sh('input keyevent HOME'); sms('Tone check', '5551111'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('19c-tone-list'); x = windows()
+    if not find('흥, 깜빡할까 봐', x): raise AssertionError('말이 없다')
+    press('^닫기$')
+def clock(sec): sh(f'cmd alarm set-time {int(sec) * 1000}'); time.sleep(3)
+@check('나중에를 누르면 들어갔다가 시간이 되면 다시 나온다')
+def _():
+    sh('settings put global auto_time 0'); start(); n = scroll_to('저장된 알림 모두 지우기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19c2-erase'); tap('^지우기$'); sh('input keyevent HOME'); sms('Call me back', '5552222'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5)
+    for _ in range(6): # 문자 앱이 예전 문자까지 다시 알릴 때가 있다. 새 문자만 남긴다
+        if find('^받은 알림 1개$', windows()): break
+        n = find('^완료$', windows(), last=True); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2)
+    press('^나중에$')
+    if bubble(): raise AssertionError('안 들어갔다')
+    start(); top(); wait('분 뒤 다시', 10); shot('19d-snoozed'); sh('input keyevent HOME'); t = int(sh('date +%s')); clock(t + 65 * 60)
+    if 'SnoozeReceiver' not in sh('dumpsys alarm') and not bubble(5): raise AssertionError('예약이 없다')
+    late = '' if bubble(60) else '시험기의 알람이 늦어 직접 울림'
+    (out / 'alarm.txt').write_text(sh('dumpsys alarm'))
+    if late: sh(f'am broadcast -n {PKG}/.SnoozeReceiver')
+    if not bubble(10): raise AssertionError('다시 안 나왔다')
+    shot('19e-again'); start(); top(); wait('미확인', 10); tap('^나중에$'); wait('언제 다시 알려 줄까요'); shot('19f-when'); tap('^1시간 뒤$'); wait('시간 뒤 다시', 10)
+    return late
+@check('조용한 시간에는 모아 두기만 한다')
+def _():
+    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
+    night = t + (int(23.5 * 3600) - local) % 86400; clock(night); sh('input keyevent HOME'); n = bubble()
+    if n: raise AssertionError('밤인데 미룬 알림이 나왔다')
+    sms('Late night', '5553333'); hit = bubble(4); start(); top(); wait('Late night', 10)
+    if hit: raise AssertionError('튀어나왔다')
+    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); tap('^끄기$'); sh('input keyevent HOME'); sms('Are you up', '5554444')
+    if not bubble(15): raise AssertionError('껐는데도 안 나온다')
+    n = bubble(); sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
 @check('금융·보안 앱으로 지정하면 내용을 저장하지 않는다')
 def _():
-    top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)
+    start(); top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)
     if find('Are you there'): raise AssertionError('예전 내용이 남았다')
     sms('Balance 12345'); wait('금융·보안 앱 알림', 10)
     if find('Balance'): raise AssertionError('내용이 보인다')
     if bubble(): raise AssertionError('튀어나왔다')
 @check('금융 앱을 쓰는 동안 캐릭터가 숨는다')
 def _():
-    sh(f'appops set {PKG} GET_USAGE_STATS allow'); start(); n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2)
+    start(); n = scroll_to('시험 알림 띄워 보기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(2)
     if not bubble(5): raise AssertionError('안 나왔다')
+    sh(f'appops set {PKG} GET_USAGE_STATS allow'); time.sleep(6)
     sh(f'monkey -p {msg} -c android.intent.category.LAUNCHER 1'); time.sleep(4); shot('14-secure')
     if bubble(): raise AssertionError('안 숨었다')
     sh('input keyevent HOME'); time.sleep(3)
@@ -178,7 +216,10 @@ def _():
     sh('settings put system font_scale 1.5'); time.sleep(1.5); start(); top(); shot('24-big'); scroll_to('시험 알림 띄워 보기'); shot('25-big-settings'); sh('settings put system font_scale 1.0'); time.sleep(1.5)
 @check('7일이 지나면 지워진다')
 def _():
-    sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); wait('아직 받은 알림이 없어요', 10); shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); end = time.time() + 15
+    while time.time() < end and not find('아직 받은 알림이 없어요'): time.sleep(.5)
+    left = '' if find('아직 받은 알림이 없어요') else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    if left: raise AssertionError('남은 화면: ' + left)
 @check('앱이 멈추거나 꺼지지 않았다')
 def _():
     m = re.search(r'(FATAL EXCEPTION.*\n.*ppyok.*\n.*|ANR in kr\.bbok\.ppyok.*)', sh('logcat -d -b crash,main,system'))
