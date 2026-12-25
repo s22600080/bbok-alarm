@@ -1,4 +1,6 @@
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -33,6 +35,15 @@ async function startServer() {
       createContext,
     }),
   );
+
+  const webDistDir = path.resolve(process.cwd(), "dist-web");
+  const webIndexFile = path.join(webDistDir, "index.html");
+  if (fs.existsSync(webIndexFile)) {
+    app.use(express.static(webDistDir));
+    app.get(/^(?!\/api(?:\/|$)|\/manus-storage(?:\/|$)).*/, (_req, res) => {
+      res.sendFile(webIndexFile);
+    });
+  }
 
   const port = parseInt(process.env.PORT || "3000");
   server.listen(port, () => {
