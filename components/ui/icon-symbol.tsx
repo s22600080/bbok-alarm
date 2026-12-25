@@ -5,27 +5,50 @@ import { SymbolWeight, SymbolViewProps } from "expo-symbols";
 import { ComponentProps } from "react";
 import { type ColorValue, type StyleProp, type TextStyle } from "react-native";
 
-type IconMapping = Partial<Record<Extract<SymbolViewProps["name"], string>, ComponentProps<typeof MaterialIcons>["name"]>>;
-type IconSymbolName = keyof typeof MAPPING;
+type IconMapping = Partial<
+  Record<Extract<SymbolViewProps["name"], string>, ComponentProps<typeof MaterialIcons>["name"]>
+>;
+export type IconSymbolName = keyof typeof MAPPING;
 type MaterialIconColor = ComponentProps<typeof MaterialIcons>["color"];
 
-/**
- * Add your SF Symbols to Material Icons mappings here.
- * - see Material Icons in the [Icons Directory](https://icons.expo.fyi).
- * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
- */
 const MAPPING = {
   "house.fill": "home",
+  "tray.full.fill": "inbox",
+  "sparkles": "auto-awesome",
+  "face.smiling.fill": "face",
+  "slider.horizontal.3": "tune",
   "paperplane.fill": "send",
   "chevron.left.forwardslash.chevron.right": "code",
   "chevron.right": "chevron-right",
+  "plus": "add",
+  "plus.circle.fill": "add-circle",
+  "bell.fill": "notifications",
+  "bell.slash.fill": "notifications-off",
+  "clock.fill": "schedule",
+  "checkmark.circle.fill": "check-circle",
+  "lock.shield.fill": "security",
+  "message.fill": "chat-bubble",
+  "envelope.fill": "mail",
+  "calendar": "event",
+  "phone.fill": "phone",
+  "shippingbox.fill": "local-shipping",
+  "tag.fill": "local-offer",
+  "ellipsis": "more-horiz",
+  "arrow.uturn.backward": "undo",
+  "shuffle": "shuffle",
+  "trash.fill": "delete",
+  "eye.fill": "visibility",
+  "eye.slash.fill": "visibility-off",
+  "xmark": "close",
+  "play.tv.fill": "smart-display",
+  "gamecontroller.fill": "sports-esports",
+  "building.columns.fill": "account-balance",
+  "magnifyingglass": "search",
+  "moon.fill": "bedtime",
+  "hand.draw.fill": "open-with",
+  "checkmark": "check",
 } satisfies IconMapping;
 
-/**
- * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
- * This ensures a consistent look across platforms, and optimal resource usage.
- * Icon `name`s are based on SF Symbols and require manual mapping to Material Icons.
- */
 export function IconSymbol({
   name,
   size = 24,
@@ -38,7 +61,12 @@ export function IconSymbol({
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
-  // React Native's ColorValue (what tabBarIcon passes) is wider than the vector-icons typing;
-  // the value is forwarded unchanged to the underlying Text style.
-  return <MaterialIcons color={color as MaterialIconColor} size={size} name={MAPPING[name]} style={style} />;
+  return (
+    <MaterialIcons
+      color={color as MaterialIconColor}
+      size={size}
+      name={MAPPING[name]}
+      style={style}
+    />
+  );
 }
