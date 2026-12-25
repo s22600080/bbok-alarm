@@ -31,12 +31,22 @@ describe("bbok tRPC router persistence", () => {
     const updatedProfile = await caller.bbok.updateProfile({
       deviceKey,
       characterName: "새싹뾱",
-      personality: "energetic",
-      parts: { ...DEFAULT_PARTS, shape: "cloud", top: "sprout", color: "#B7C8A1" },
+      personality: "tsundere",
+      parts: {
+        ...DEFAULT_PARTS,
+        shape: "cloud",
+        eyes: "curious",
+        mouth: "smirk",
+        top: "sprout",
+        color: "#B7C8A1",
+      },
       spotX: 48,
       spotY: 160,
     });
     expect(updatedProfile.characterName).toBe("새싹뾱");
+    expect(updatedProfile.personality).toBe("tsundere");
+    expect(updatedProfile.parts.eyes).toBe("curious");
+    expect(updatedProfile.parts.mouth).toBe("smirk");
     expect(updatedProfile.spotX).toBe(48);
 
     // Update DND & privacy settings

@@ -149,6 +149,8 @@ export const PERSONALITY_META: Record<CharacterPersonality, { label: string; des
   calm: { label: "차분한 비서", desc: "정중하고 깔끔하게 요약해요" },
   energetic: { label: "활기찬 응원가", desc: "밝은 에너지로 리마인드해요" },
   minimal: { label: "간결한 미니멀", desc: "핵심 정보만 군더더기 없이" },
+  tsundere: { label: "츤데레 동반자", desc: "무심한 척해도 누구보다 꼼꼼해요" },
+  poetic: { label: "몽글한 시인", desc: "잔잔하고 따뜻한 문장으로 전해요" },
 };
 
 const SENSITIVE_CODE_REGEX =
@@ -498,6 +500,22 @@ export function getCharacterDialogue(
       dnd: `방해금지 활성 · 표시 보류`,
       celebrate: done > 0 ? `오늘 ${done}건 완료 · 잔여 0건` : `모두 확인 완료`,
     },
+    tsundere: {
+      idle: `딱히 네 알림을 기다리는 건 아냐. ${name}가 그냥 심심해서 지켜보는 거라고.`,
+      pop: missed > 0 ? `흥, 깜빡할까 봐 놓친 알림 ${missed}개 모아왔어. 늦기 전에 빨리 봐!` : `별건 아니고 새 알림이 왔길래 알려주는 거야. 감사히 봐.`,
+      urgent: `야, 이건 진짜 급한 거잖아! 지금 당장 안 보면 나중에 후회한다?`,
+      waiting: `열심히 집중하는 것 같아서 일부러 참아주고 있어. 끝나면 챙겨줄게.`,
+      dnd: `방해금지라 조용히 있을게. 푹 자둬, 내일 내가 다 챙겨줄 테니까.`,
+      celebrate: done > 0 ? `오늘 ${done}개 다 끝냈네? 뭐, 꽤 잘했어. 이 정도는 기본이지!` : `놓친 알림이 하나도 없네. 의외로 꼼꼼하잖아?`,
+    },
+    poetic: {
+      idle: `${name}가 잔잔한 바람처럼 곁에 머물고 있어요. 소중한 소식이 오면 살며시 전할게요.`,
+      pop: missed > 0 ? `잠시 숨 고르는 틈에, 놓쳐둔 작은 쪽지 ${missed}장을 가지런히 놓아두었어요.` : `고요한 여백 위로 새로운 소식 하나가 살며시 내려앉았어요.`,
+      urgent: `지금 꼭 마주해야 할 반짝이는 소식이 도착했어요. 잠깐 시선을 머물러 주세요.`,
+      waiting: `당신의 몰입을 깨뜨리지 않도록, 알림들을 구름 속에 포근히 접어두고 있어요.`,
+      dnd: `고요한 밤의 시간이에요. 깊은 쉼을 지키며 알림은 새벽녘까지 안고 있을게요.`,
+      celebrate: done > 0 ? `오늘의 쪽지 ${done}장을 모두 매듭지었어요. 가벼워진 마음으로 쉬어가세요.` : `마음의 책상이 말끔히 비워졌어요. 평온한 시간 보내세요.`,
+    },
   };
 
   return bank[personality][mood];
@@ -524,6 +542,16 @@ export function getPokeReaction(personality: CharacterPersonality, name: string,
       `${name} · 정상 대기`,
       `틈새 전달 · 민감 정보 보호 활성`,
       `원본 알림 유지 중`,
+    ],
+    tsundere: [
+      `자꾸 찌르지 마! ...알았어, 놓친 알림 없게 ${name}가 잘 보고 있다고.`,
+      `영상 볼 때 방해하면 싫어할 거잖아. 그래서 눈치껏 기다려주는 거야.`,
+      `인증번호는 몰래 안 보이게 가려뒀어. 칭찬해도 돼.`,
+    ],
+    poetic: [
+      `살며시 두드려 주셨군요. ${name}는 오늘도 당신의 틈새를 지키고 있어요.`,
+      `서두르지 않아도 괜찮아요. 중요한 소식은 잃어버리지 않게 고이 모아둘게요.`,
+      `원래 앱의 알림은 그 자리에 두고, 저는 부드러운 메아리만 전해드릴게요.`,
     ],
   };
   const arr = lines[personality];

@@ -45,7 +45,14 @@ const appCategorySchema = z.enum([
 const priorityGradeSchema = z.enum(["A", "B", "C", "D"]);
 const reminderStateSchema = z.enum(["unread", "read", "waiting", "done"]);
 const repeatRuleSchema = z.enum(["none", "daily", "weekdays", "weekly"]);
-const personalitySchema = z.enum(["friendly", "calm", "energetic", "minimal"]);
+const personalitySchema = z.enum([
+  "friendly",
+  "calm",
+  "energetic",
+  "minimal",
+  "tsundere",
+  "poetic",
+]);
 const contextModeSchema = z.enum(["home", "chat", "video", "game", "finance"]);
 
 const partsSchema = z.object({

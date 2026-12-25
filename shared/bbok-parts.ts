@@ -34,7 +34,13 @@ export type PartCategory =
   | "fx"
   | "sticker";
 
-export type CharacterPersonality = "friendly" | "calm" | "energetic" | "minimal";
+export type CharacterPersonality =
+  | "friendly"
+  | "calm"
+  | "energetic"
+  | "minimal"
+  | "tsundere"
+  | "poetic";
 
 export type CharacterMood = "idle" | "pop" | "urgent" | "waiting" | "dnd" | "celebrate";
 
@@ -84,8 +90,38 @@ export const PART_OPTIONS: Record<PartCategory, string[]> = {
   shape: ["round", "tall", "wide", "square", "drop", "bean", "tri", "cloud"],
   pattern: ["none", "belly", "star", "heart", "spots"],
   wings: ["none", "angel", "bat", "butterfly"],
-  eyes: ["dot", "shiny", "round", "arc", "sleepy", "wink", "star", "heart", "cat", "tear", "cross", "lash"],
-  mouth: ["smile", "cat", "open", "o", "flat", "tongue", "grin", "sad"],
+  eyes: [
+    "dot",
+    "shiny",
+    "round",
+    "arc",
+    "sleepy",
+    "wink",
+    "star",
+    "heart",
+    "cat",
+    "tear",
+    "cross",
+    "lash",
+    "dizzy",
+    "sparkle",
+    "curious",
+    "determined",
+  ],
+  mouth: [
+    "smile",
+    "cat",
+    "open",
+    "o",
+    "flat",
+    "tongue",
+    "grin",
+    "sad",
+    "yawn",
+    "whistle",
+    "smirk",
+    "wavy",
+  ],
   cheeks: ["none", "blush", "freckle", "round"],
   face: ["none", "round", "sun", "heart", "patch", "mustache", "mask"],
   ears: ["none", "cat", "bunny", "bear", "horn"],
@@ -132,6 +168,10 @@ export const PART_NAMES: Record<PartCategory, Record<string, string>> = {
     tear: "눈물",
     cross: "엑스",
     lash: "속눈썹",
+    dizzy: "어질어질",
+    sparkle: "초롱초롱",
+    curious: "호기심",
+    determined: "의욕 불끈",
   },
   mouth: {
     smile: "방긋",
@@ -142,6 +182,10 @@ export const PART_NAMES: Record<PartCategory, Record<string, string>> = {
     tongue: "메롱",
     grin: "이빨",
     sad: "시무룩",
+    yawn: "하품",
+    whistle: "휘파람",
+    smirk: "씨익",
+    wavy: "오물오물",
   },
   cheeks: {
     none: "없음",
@@ -396,6 +440,43 @@ export const CHARACTER_PRESETS: CharacterPreset[] = [
       wings: "butterfly",
       fx: "bubbles",
       accent: "#F0A28F",
+    },
+  },
+  {
+    id: "tsundere-cat",
+    name: "새침냥",
+    tagline: "무심한 척해도 알림은 끝까지 챙기는 츤데레",
+    parts: {
+      ...DEFAULT_PARTS,
+      shape: "round",
+      color: "#E9BD9F",
+      eyes: "curious",
+      mouth: "smirk",
+      cheeks: "blush",
+      ears: "cat",
+      top: "none",
+      neck: "bell",
+      accent: "#C92A3E",
+    },
+  },
+  {
+    id: "dreamy-poet",
+    name: "달빛시인",
+    tagline: "고요한 틈새에 쪽지를 건네는 몽글한 친구",
+    parts: {
+      ...DEFAULT_PARTS,
+      shape: "cloud",
+      color: "#C6B2E7",
+      eyes: "sparkle",
+      mouth: "wavy",
+      cheeks: "blush",
+      top: "halo",
+      fx: "sparkle",
+      sticker: "moon",
+      stkx: 90,
+      stky: 44,
+      stks: 1.0,
+      stkr: -12,
     },
   },
 ];

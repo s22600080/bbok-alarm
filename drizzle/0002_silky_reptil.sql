@@ -1,0 +1,1 @@
+ALTER TABLE `bbokProfiles` MODIFY COLUMN `personality` enum('friendly','calm','energetic','minimal','tsundere','poetic') NOT NULL DEFAULT 'friendly';

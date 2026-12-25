@@ -678,9 +678,9 @@ export default function CharacterStudioScreen() {
           </View>
         </View>
 
-        {/* Ready-Made Presets (12 characters) */}
+        {/* Ready-Made Presets */}
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-          바로 쓰는 프리셋 (12종)
+          바로 쓰는 프리셋 ({CHARACTER_PRESETS.length}종)
         </Text>
         <ScrollView
           horizontal
@@ -693,6 +693,8 @@ export default function CharacterStudioScreen() {
               onPress={() => {
                 applyParts(preset.parts);
                 setDraftName(preset.name);
+                if (preset.id === "tsundere-cat") setDraftPersonality("tsundere");
+                else if (preset.id === "dreamy-poet") setDraftPersonality("poetic");
                 setPopTrigger((n) => n + 1);
               }}
               style={({ pressed }) => [

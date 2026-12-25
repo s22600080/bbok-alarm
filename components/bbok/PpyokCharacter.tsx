@@ -361,6 +361,45 @@ function renderEyes(eyes: string) {
           />
         </G>
       );
+    case "dizzy":
+      return (
+        <G fill="none" stroke="#473A51" strokeWidth={2.4} strokeLinecap="round">
+          <Path d="M47 64 m0 -5.5 a5.5 5.5 0 1 1 -5.2 3.8 a3.4 3.4 0 1 1 3.5 3.2 a1.7 1.7 0 1 1 -1.3 -1.7" />
+          <Path d="M73 64 m0 -5.5 a5.5 5.5 0 1 1 -5.2 3.8 a3.4 3.4 0 1 1 3.5 3.2 a1.7 1.7 0 1 1 -1.3 -1.7" />
+        </G>
+      );
+    case "sparkle":
+      return (
+        <G>
+          <Circle cx="47" cy="64" r="6.8" fill="#473A51" />
+          <Path d="M49 59.5 Q49 62.2 51.7 62.2 Q49 62.2 49 64.9 Q49 62.2 46.3 62.2 Q49 62.2 49 59.5 Z" fill="#FFFFFF" />
+          <Circle cx="44.8" cy="67" r="1.4" fill="#FFFFFF" opacity={0.9} />
+          <Circle cx="73" cy="64" r="6.8" fill="#473A51" />
+          <Path d="M75 59.5 Q75 62.2 77.7 62.2 Q75 62.2 75 64.9 Q75 62.2 72.3 62.2 Q75 62.2 75 59.5 Z" fill="#FFFFFF" />
+          <Circle cx="70.8" cy="67" r="1.4" fill="#FFFFFF" opacity={0.9} />
+        </G>
+      );
+    case "curious":
+      return (
+        <G>
+          <Circle cx="47" cy="65" r="3.8" fill="#473A51" />
+          <Circle cx="73" cy="64" r="5.6" fill="#473A51" />
+          <Circle cx="74.6" cy="62.2" r="1.6" fill="#FFFFFF" />
+          <Path d="M41.5 58 Q47 56.5 52 58.5" fill="none" stroke="#473A51" strokeWidth={2.4} strokeLinecap="round" />
+          <Path d="M67 55.5 Q73 52 79.5 55.5" fill="none" stroke="#473A51" strokeWidth={2.4} strokeLinecap="round" />
+        </G>
+      );
+    case "determined":
+      return (
+        <G>
+          <Circle cx="47" cy="65" r="4.5" fill="#473A51" />
+          <Circle cx="48.3" cy="63.6" r="1.3" fill="#FFFFFF" />
+          <Circle cx="73" cy="65" r="4.5" fill="#473A51" />
+          <Circle cx="74.3" cy="63.6" r="1.3" fill="#FFFFFF" />
+          <Path d="M40.5 57.5 L53 60.5" fill="none" stroke="#473A51" strokeWidth={2.8} strokeLinecap="round" />
+          <Path d="M79.5 57.5 L67 60.5" fill="none" stroke="#473A51" strokeWidth={2.8} strokeLinecap="round" />
+        </G>
+      );
     case "dot":
     default:
       return (
@@ -413,6 +452,35 @@ function renderMouth(mouth: string) {
     case "sad":
       return (
         <Path d="M52 82 Q60 74 68 82" fill="none" stroke="#473A51" strokeWidth={3.4} strokeLinecap="round" />
+      );
+    case "yawn":
+      return (
+        <G>
+          <Ellipse cx="60" cy="80.5" rx="6.2" ry="7.6" fill="#473A51" />
+          <Ellipse cx="60" cy="84.5" rx="4.2" ry="2.6" fill="#FF8A8A" />
+        </G>
+      );
+    case "whistle":
+      return (
+        <G>
+          <Circle cx="62" cy="79.5" r="3.8" fill="none" stroke="#473A51" strokeWidth={3} />
+          <Path d="M68.5 75.5 Q71 73.5 73 75.5" fill="none" stroke="#473A51" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+        </G>
+      );
+    case "smirk":
+      return (
+        <Path d="M52 80 Q61 82 69 75.5" fill="none" stroke="#473A51" strokeWidth={3.4} strokeLinecap="round" />
+      );
+    case "wavy":
+      return (
+        <Path
+          d="M50 79 Q53.5 76 57 79 T64 79 T70 79"
+          fill="none"
+          stroke="#473A51"
+          strokeWidth={3.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       );
     case "smile":
     default:

@@ -35,7 +35,14 @@ export const bbokProfiles = mysqlTable("bbokProfiles", {
   id: int("id").autoincrement().primaryKey(),
   ownerKey: varchar("ownerKey", { length: 128 }).notNull().unique(),
   characterName: varchar("characterName", { length: 40 }).default("뾱이").notNull(),
-  personality: mysqlEnum("personality", ["friendly", "calm", "energetic", "minimal"])
+  personality: mysqlEnum("personality", [
+    "friendly",
+    "calm",
+    "energetic",
+    "minimal",
+    "tsundere",
+    "poetic",
+  ])
     .default("friendly")
     .notNull(),
   partsJson: text("partsJson").notNull(),

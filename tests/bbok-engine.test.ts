@@ -169,5 +169,19 @@ describe("Bbok Alarm domain engine", () => {
       todayCompletedCount: 0,
     });
     expect(line).toContain("3개");
+
+    const expanded = sanitizeParts({ eyes: "curious", mouth: "smirk" });
+    expect(expanded.eyes).toBe("curious");
+    expect(expanded.mouth).toBe("smirk");
+
+    const tsundereLine = getCharacterDialogue("tsundere", "pop", "새침냥", {
+      unreadCount: 2,
+      waitingCount: 0,
+      todayCompletedCount: 0,
+    });
+    expect(tsundereLine).toContain("2개");
+
+    const poeticLine = getCharacterDialogue("poetic", "dnd", "달빛시인");
+    expect(poeticLine).toContain("밤");
   });
 });
