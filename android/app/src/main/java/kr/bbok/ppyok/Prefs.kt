@@ -42,15 +42,11 @@ object Prefs {
     fun extraSecure(c: Context): Set<String> =
         HashSet(sp(c).getStringSet("secure_extra", emptySet()) ?: emptySet())
 
-    /** 서버가 준 익명 기기 토큰. 백업과 기기 이전에서 제외된다. */
-    fun token(c: Context): String? = sp(c).getString("api_token", null)
+    /** 떠 있는 캐릭터의 자리(화면 오른쪽 아래에서 떨어진 거리, dp). */
+    fun spot(c: Context): Pair<Int, Int> = sp(c).getInt("spot_x", 16) to sp(c).getInt("spot_y", 120)
 
-    fun setToken(c: Context, token: String) {
-        sp(c).edit().putString("api_token", token).apply()
-    }
-
-    fun clearToken(c: Context) {
-        sp(c).edit().remove("api_token").apply()
+    fun setSpot(c: Context, x: Int, y: Int) {
+        sp(c).edit().putInt("spot_x", x).putInt("spot_y", y).apply()
     }
 
     fun style(c: Context): CharacterStyle = CharacterStyle.fromJson(sp(c).getString("style", null))
@@ -59,9 +55,4 @@ object Prefs {
         sp(c).edit().putString("style", style.toJson()).apply()
     }
 
-    fun gallery(c: Context): String? = sp(c).getString("gallery", null)
-
-    fun setGallery(c: Context, json: String) {
-        sp(c).edit().putString("gallery", json).apply()
-    }
 }

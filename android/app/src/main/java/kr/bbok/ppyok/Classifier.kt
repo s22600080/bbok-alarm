@@ -13,12 +13,13 @@ object Classifier {
 
     // 금융·보안 앱 패키지 접두사 예시. 실기기에서 실제 패키지명을 확인해 보완해야 한다.
     private val DEFAULT_SECURE = listOf(
-        "com.kakaobank", "viva.republica.toss", "com.kbstar", "com.shinhan",
-        "com.wooribank", "com.ibk", "com.hanabank", "com.nonghyup", "com.kakaopay"
+        "com.kakaobank", "viva.republica.toss", "com.kbstar", "com.shinhan", "com.kbankwith",
+        "com.wooribank", "com.ibk", "com.hanabank", "com.nonghyup", "nh.smart", "com.kakaopay",
+        "com.samsung.android.spay", "com.nhnent.payapp", "com.google.android.apps.walletnfcrel"
     )
 
     fun isSecure(c: Context, pkg: String): Boolean =
-        (DEFAULT_SECURE + Prefs.extraSecure(c)).any { pkg.startsWith(it) }
+        (DEFAULT_SECURE + Prefs.extraSecure(c)).any { pkg.startsWith(it, ignoreCase = true) }
 
     /** null이면 수집하지 않는다(진행 중 알림, 묶음 요약). */
     fun grade(n: Notification): String? {
@@ -33,6 +34,11 @@ object Classifier {
             else -> C
         }
     }
+
+    private val CODE = Regex("인증\\s?(번호|코드)|보안\\s?코드|일회용|verification code|security code|\\bOTP\\b", RegexOption.IGNORE_CASE)
+
+    /** 인증번호처럼 남에게 보이면 안 되는 글. 내용을 저장하지 않는다. */
+    fun hasCode(text: String): Boolean = CODE.containsMatchIn(text)
 
     /** 캐릭터는 긴급·중요 등급이고 소리가 나는 알림일 때만 나온다. 조용한 알림은 인박스에만 둔다. */
     fun canShowCharacter(grade: String, importance: Int): Boolean =

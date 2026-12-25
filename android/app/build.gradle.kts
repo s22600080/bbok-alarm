@@ -15,7 +15,8 @@ android {
         targetSdk = 36
         // 스토어에 올릴 때마다 커져야 한다. 출시 워크플로가 실행 번호를 넣는다.
         versionCode = System.getenv("PPYOK_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+        buildConfigField("String", "PRIVACY_URL", "\"https://bbok-alarm.vercel.app/privacy.html\"")
     }
 
     buildFeatures {
@@ -35,22 +36,8 @@ android {
         }
     }
 
-    // 서버 주소는 ~/.gradle/gradle.properties의 PPYOK_API_BASE 또는 같은 이름의 환경 변수로 준다.
-    val apiBase = (findProperty("PPYOK_API_BASE") as String?) ?: System.getenv("PPYOK_API_BASE")
-    // 개인정보처리방침 주소. 주지 않으면 서버 주소 아래의 /privacy.html(서버가 서빙)을 쓴다.
-    val privacyUrlOverride = (findProperty("PPYOK_PRIVACY_URL") as String?) ?: System.getenv("PPYOK_PRIVACY_URL")
-    val debugBase = apiBase ?: "http://10.0.2.2:8787"
-    val releaseBase = apiBase ?: "https://api.invalid"
-
     buildTypes {
-        debug {
-            // 에뮬레이터에서 PC의 서버(npm run dev, 포트 8787)에 붙는다.
-            buildConfigField("String", "API_BASE_URL", "\"$debugBase\"")
-            buildConfigField("String", "PRIVACY_URL", "\"${privacyUrlOverride ?: "$debugBase/privacy.html"}\"")
-        }
         release {
-            buildConfigField("String", "API_BASE_URL", "\"$releaseBase\"")
-            buildConfigField("String", "PRIVACY_URL", "\"${privacyUrlOverride ?: "$releaseBase/privacy.html"}\"")
             signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

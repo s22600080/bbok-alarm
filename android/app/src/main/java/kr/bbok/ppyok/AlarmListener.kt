@@ -2,6 +2,7 @@ package kr.bbok.ppyok
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -14,16 +15,21 @@ class AlarmListener : NotificationListenerService() {
 
     companion object {
         @Volatile
-        var connected = false
+        private var live: AlarmListener? = null
+
+        /** 원래 알림이 아직 남아 있으면 그 알림이 여는 화면(예: 그 대화방)을 돌려준다. */
+        fun target(keyHash: String): PendingIntent? = runCatching {
+            live?.activeNotifications?.firstOrNull { Inbox.hash(it.key) == keyHash }?.notification?.contentIntent
+        }.getOrNull()
     }
 
     override fun onListenerConnected() {
-        connected = true
+        live = this
         Inbox.purgeExpired(this)
     }
 
     override fun onListenerDisconnected() {
-        connected = false
+        live = null
         requestRebind(ComponentName(this, AlarmListener::class.java))
     }
 
@@ -36,23 +42,24 @@ class AlarmListener : NotificationListenerService() {
         val n = sbn.notification
         val grade = Classifier.grade(n) ?: return
         val ranking = Ranking()
-        val importance = if (rankingMap.getRanking(sbn.key, ranking)) {
-            ranking.importance
-        } else {
-            NotificationManager.IMPORTANCE_DEFAULT
-        }
+        val ranked = rankingMap.getRanking(sbn.key, ranking)
+        val importance = if (ranked) ranking.importance else NotificationManager.IMPORTANCE_DEFAULT
+        // 방해 금지 중이면 모아 두기만 하고 튀어나오지 않는다.
+        val quiet = ranked && !ranking.matchesInterruptionFilter()
 
         val secure = Classifier.isSecure(this, pkg)
         val title = if (secure) "금융·보안 앱 알림" else text(n, Notification.EXTRA_TITLE)
-        val body = if (secure) "" else text(n, Notification.EXTRA_TEXT)
+        val words = if (secure) "" else text(n, Notification.EXTRA_TEXT)
+        val body = if (Classifier.hasCode("$title $words")) "인증번호 알림이라 내용은 저장하지 않았어요" else words
 
         Inbox.upsert(this, pkg, sbn.key, title, body, grade)
 
-        if (!secure && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
+        if (!secure && !quiet && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
             Overlay.onImportant(this)
         } else {
             Overlay.refresh()
         }
+        MainActivity.live?.invoke()
     }
 
     /**
@@ -63,6 +70,7 @@ class AlarmListener : NotificationListenerService() {
         if (reason == REASON_CLICK || reason == REASON_APP_CANCEL) {
             Inbox.markDoneByKey(this, sbn.key)
             Overlay.refresh()
+            MainActivity.live?.invoke()
         }
     }
 

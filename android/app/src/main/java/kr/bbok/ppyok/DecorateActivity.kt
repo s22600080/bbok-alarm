@@ -17,7 +17,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 
-/** 직접 꾸미기: 파츠를 골라 겹치고, 색을 정하고, 스티커를 붙인다. AI도 서버도 필요 없다. */
+/** 직접 꾸미기: 파츠를 골라 겹치고, 색을 정하고, 스티커를 붙인다. 인터넷이 필요 없다. */
 class DecorateActivity : Activity() {
 
     private val tabs = listOf(
@@ -114,7 +114,7 @@ class DecorateActivity : Activity() {
                 textSize = 15f
                 isAllCaps = false
                 stateListAnimator = null
-                setTextColor(if (on) Color.WHITE else Ui.INK)
+                setTextColor(if (on) Ui.BG else Ui.INK)
                 setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 background = Ui.round(this@DecorateActivity, if (on) Ui.INK else Ui.CARD, 20)
                 minHeight = d(40); minimumHeight = d(40); minWidth = 0; minimumWidth = 0
@@ -136,7 +136,7 @@ class DecorateActivity : Activity() {
                 text = name
                 textSize = 15f
                 gravity = Gravity.CENTER
-                setTextColor(if (on) Ui.INK else 0xFF8A8395.toInt())
+                setTextColor(if (on) Ui.INK else Ui.MUTED)
                 setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 minHeight = d(44)
                 setPadding(d(4), 0, d(4), 0)
@@ -226,7 +226,7 @@ class DecorateActivity : Activity() {
                         text = if (on) "✓" else ""
                         textSize = 18f
                         gravity = Gravity.CENTER
-                        setTextColor(Ui.INK)
+                        setTextColor(if (Color.luminance(c) > 0.3f) 0xFF2B2433.toInt() else Color.WHITE)
                         background = Ui.round(this@DecorateActivity, c, 24, if (on) Ui.PRIMARY else 0xFFE4DDF3.toInt(), if (on) 3 else 1)
                         contentDescription = name + if (on) ", 선택됨" else ""
                         layoutParams = FrameLayout.LayoutParams(d(48), d(48), Gravity.CENTER)
@@ -355,7 +355,7 @@ class DecorateActivity : Activity() {
     }
 
     private fun save() {
-        Prefs.setStyle(this, CharacterStyle(parts, null))
+        Prefs.setStyle(this, CharacterStyle(parts))
         Overlay.restyle(this)
         Toast.makeText(this, "이 모습으로 바꿨어요", Toast.LENGTH_SHORT).show()
         finish()

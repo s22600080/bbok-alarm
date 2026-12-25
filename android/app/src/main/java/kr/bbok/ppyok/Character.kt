@@ -1,27 +1,20 @@
 package kr.bbok.ppyok
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.view.View
 import org.json.JSONObject
-import java.io.File
 import kotlin.math.min
 
 /**
- * 캐릭터 설정. imageFile이 있으면 AI가 그린 그림을, 없으면 파츠를 겹쳐 기기에서 그린다.
+ * 캐릭터 설정. 파츠를 겹쳐 기기에서 그린다.
  * 예전 버전(color·mood·accessory)으로 저장된 값은 읽을 때 파츠로 옮긴다.
  */
 data class CharacterStyle(
-    val parts: Parts = Parts.DEFAULT,
-    val imageFile: String? = null
+    val parts: Parts = Parts.DEFAULT
 ) {
     fun toJson(): String = JSONObject()
         .put("parts", parts.toJson())
-        .put("imageFile", imageFile ?: JSONObject.NULL)
         .toString()
 
     companion object {
@@ -31,33 +24,21 @@ data class CharacterStyle(
                 val j = JSONObject(s)
                 val parts = if (j.has("parts")) Parts.fromJson(j.getJSONObject("parts"))
                 else Parts.fromLegacy(j.optString("color", "lilac"), j.optString("mood", "happy"), j.optString("accessory", "sparkle"))
-                CharacterStyle(parts, if (j.isNull("imageFile")) null else j.optString("imageFile").ifEmpty { null })
+                CharacterStyle(parts)
             }.getOrDefault(CharacterStyle())
         }
     }
 }
 
 class CharacterView(context: Context, style: CharacterStyle) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var look: CharacterStyle = style
-    private var bitmap: Bitmap? = loadBitmap(context, style)
-
-    private fun loadBitmap(c: Context, s: CharacterStyle): Bitmap? =
-        s.imageFile?.let { BitmapFactory.decodeFile(File(c.filesDir, it).path) }
-
     fun setStyle(s: CharacterStyle) {
         look = s
-        bitmap = loadBitmap(context, s)
         invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val bmp = bitmap
-        if (bmp != null) {
-            canvas.drawBitmap(bmp, null, Rect(0, 0, width, height), paint)
-            return
-        }
         // 머리 위 장식이 그림 칸 위로 삐져나오는 만큼 비워 두고 조금 작게 그린다.
         val box = min(width, height).toFloat()
         val size = box * 0.84f
