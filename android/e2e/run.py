@@ -1,5 +1,5 @@
 """에뮬레이터에서 앱을 실제로 써 본다. CI(.github/workflows/app.yml)가 부른다. 사용: run.py 앱.apk 결과폴더"""
-import re, subprocess, sys, time
+import json, re, subprocess, sys, time
 from pathlib import Path
 
 PKG = 'kr.bbok.ppyok'
@@ -207,6 +207,16 @@ def _():
 def _():
     start(); n = scroll_to('캐릭터 바꾸기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); wait('바로 쓰는 캐릭터'); shot('15-characters'); tap('^냥이$'); wait('냥이, 사용 중'); shot('16-picked')
     top(); tap('^직접 꾸미기$'); wait('이 모습으로 저장', 5) if find('이 모습으로 저장') else None; tap('^머리'); tap('머리 위'); tap('^왕관'); shot('17-decorate'); tap('^색$'); shot('18-colors'); n = scroll_to('이 모습으로 저장'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); wait('바로 쓰는 캐릭터'); shot('19-saved')
+@check('웹에서 꾸민 캐릭터를 받는다')
+def _():
+    import base64
+    code = base64.urlsafe_b64encode(json.dumps({'shape': 'cloud', 'color': -5583911, 'eyes': 'star', 'mouth': 'cat', 'top': 'crown', 'wings': '없는것'}).encode()).decode().rstrip('=')
+    sh(f"am start -W -a android.intent.action.VIEW -d 'https://bbok-alarm.vercel.app/character/#c={code}' -p {PKG}"); wait('이 캐릭터로 바꿀까요'); shot('20b-from-web'); tap('^바꾸기$'); time.sleep(1)
+    n = scroll_to('웹에서 꾸미기'); shot('20c-web-button')
+    s = sh(f'cat /data/data/{PKG}/shared_prefs/*.xml')
+    if 'crown' not in s or 'cloud' not in s or '없는것' in s: raise AssertionError('안 바뀌었다')
+    sh(f"am start -W -a android.intent.action.VIEW -d 'https://bbok-alarm.vercel.app/character/#c=AAAAAAAAAAAA' -p {PKG}"); time.sleep(1)
+    if find('이 캐릭터로 바꿀까요'): raise AssertionError('깨진 링크를 받았다')
 @check('어두운 화면')
 def _():
     sh('cmd uimode night yes'); time.sleep(2); start(); top(); wait('받은 알림'); shot('20-dark'); n = bubble(3); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('21-dark-list'); press('^닫기$')

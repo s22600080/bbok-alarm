@@ -32,7 +32,15 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".CharacterActivity" android:exported="false" />
+        <!-- 웹의 "앱으로 보내기"가 이 화면을 연다. 캐릭터 모양만 받고, 바꾸기 전에 묻는다. -->
+        <activity android:name=".CharacterActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bbok-alarm.vercel.app" android:pathPrefix="/character" />
+            </intent-filter>
+        </activity>
         <activity android:name=".OnboardingActivity" android:exported="false" android:launchMode="singleTop" />
         <activity
             android:name=".DecorateActivity"
