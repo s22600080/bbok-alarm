@@ -1,6 +1,7 @@
 package kr.bbok.ppyok
 
 // 자동 생성: 시안(Ppyok 컴포넌트)의 파츠 그림과 이름. 직접 고치지 말고 시안과 같이 바꾼다.
+// 예외: 표정(dizzy·sparkle·curious·determined·yawn·whistle·smirk)은 manus-latest에서 옮겼고 시안에는 아직 없다.
 object PartsData {
     /** 파츠 그림(SVG 조각). {{color}} {{color2}} {{accent}}는 그릴 때 캐릭터 색으로 바뀐다. */
     val SVG: Map<String, Map<String, String>> = mapOf(
@@ -28,6 +29,10 @@ object PartsData {
             "butterfly" to """<ellipse cx="12" cy="48" rx="11" ry="15" fill="#F7B6D2" transform="rotate(-25 12 48)"/><ellipse cx="16" cy="72" rx="8" ry="11" fill="#BFE0F5" transform="rotate(20 16 72)"/><circle cx="11" cy="46" r="3" fill="#fff" opacity="0.7"/>""",
         ),
         "eyes" to mapOf(
+            "dizzy" to """<path d="M47 64 m0 -5.5 a5.5 5.5 0 1 1 -5.2 3.8 a3.4 3.4 0 1 1 3.5 3.2 a1.7 1.7 0 1 1 -1.3 -1.7" fill="none" stroke="#473A51" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M73 64 m0 -5.5 a5.5 5.5 0 1 1 -5.2 3.8 a3.4 3.4 0 1 1 3.5 3.2 a1.7 1.7 0 1 1 -1.3 -1.7" fill="none" stroke="#473A51" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />""",
+            "sparkle" to """<circle cx="47" cy="64" r="6.8" fill="#473A51"/><path d="M49 59.5 Q49 62.2 51.7 62.2 Q49 62.2 49 64.9 Q49 62.2 46.3 62.2 Q49 62.2 49 59.5 Z" fill="#ffffff"/><circle cx="44.8" cy="67" r="1.4" fill="#ffffff"/><circle cx="73" cy="64" r="6.8" fill="#473A51"/><path d="M75 59.5 Q75 62.2 77.7 62.2 Q75 62.2 75 64.9 Q75 62.2 72.3 62.2 Q75 62.2 75 59.5 Z" fill="#ffffff"/><circle cx="70.8" cy="67" r="1.4" fill="#ffffff"/>""",
+            "curious" to """<circle cx="47" cy="65" r="3.8" fill="#473A51"/><circle cx="73" cy="64" r="5.6" fill="#473A51"/><circle cx="74.6" cy="62.2" r="1.6" fill="#ffffff"/><path d="M41.5 58 Q47 56.5 52 58.5" fill="none" stroke="#473A51" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M67 55.5 Q73 52 79.5 55.5" fill="none" stroke="#473A51" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />""",
+            "determined" to """<circle cx="47" cy="65" r="4.5" fill="#473A51"/><circle cx="48.3" cy="63.6" r="1.3" fill="#ffffff"/><circle cx="73" cy="65" r="4.5" fill="#473A51"/><circle cx="74.3" cy="63.6" r="1.3" fill="#ffffff"/><path d="M40.5 57.5 L53 60.5" fill="none" stroke="#473A51" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" /><path d="M79.5 57.5 L67 60.5" fill="none" stroke="#473A51" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />""",
             "dot" to """<circle cx="47" cy="64" r="4.2" fill="#473A51"/><circle cx="73" cy="64" r="4.2" fill="#473A51"/>""",
             "shiny" to """<circle cx="47" cy="64" r="6" fill="#473A51"/><circle cx="48.8" cy="62" r="2" fill="#fff"/><circle cx="45.4" cy="66.5" r="1" fill="#fff"/><circle cx="73" cy="64" r="6" fill="#473A51"/><circle cx="74.8" cy="62" r="2" fill="#fff"/><circle cx="71.4" cy="66.5" r="1" fill="#fff"/>""",
             "round" to """<circle cx="47" cy="64" r="7.5" fill="#fff" stroke="#473A51" stroke-width="2.4"/><circle cx="48.0" cy="65" r="3.6" fill="#473A51"/><circle cx="49.0" cy="63.6" r="1.1" fill="#fff"/><circle cx="73" cy="64" r="7.5" fill="#fff" stroke="#473A51" stroke-width="2.4"/><circle cx="74.0" cy="65" r="3.6" fill="#473A51"/><circle cx="75.0" cy="63.6" r="1.1" fill="#fff"/>""",
@@ -43,6 +48,9 @@ object PartsData {
             "alerteyes" to """<circle cx="47" cy="63" r="6" fill="#473A51"/><circle cx="73" cy="63" r="6" fill="#473A51"/><circle cx="48.8" cy="61" r="2" fill="#fff"/><circle cx="74.8" cy="61" r="2" fill="#fff"/>""",
         ),
         "mouth" to mapOf(
+            "yawn" to """<ellipse cx="60" cy="80.5" rx="6.2" ry="7.6" fill="#473A51"/><ellipse cx="60" cy="84.5" rx="4.2" ry="2.6" fill="#FF8A8A"/>""",
+            "whistle" to """<circle cx="62" cy="79.5" r="3.8" fill="none" stroke="#473A51" stroke-width="3"/><path d="M68.5 75.5 Q71 73.5 73 75.5" fill="none" stroke="#473A51" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />""",
+            "smirk" to """<path d="M52 80 Q61 82 69 75.5" fill="none" stroke="#473A51" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />""",
             "smile" to """<path d="M51 76 Q60 86 69 76" fill="none" stroke="#473A51" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />""",
             "cat" to """<path d="M52 77 Q56 82 60 77 Q64 82 68 77" fill="none" stroke="#473A51" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />""",
             "open" to """<path d="M50 75 Q60 92 70 75 Z" fill="#473A51"/><ellipse cx="60" cy="84" rx="5" ry="3" fill="#FF8A8A"/>""",
@@ -123,8 +131,8 @@ object PartsData {
         "shape" to listOf("round", "tall", "wide", "square", "drop", "bean", "tri", "cloud"),
         "pattern" to listOf("none", "belly", "star", "heart", "spots"),
         "wings" to listOf("none", "angel", "bat", "butterfly"),
-        "eyes" to listOf("dot", "shiny", "round", "arc", "sleepy", "wink", "star", "heart", "cat", "tear", "cross", "lash"),
-        "mouth" to listOf("smile", "cat", "open", "o", "flat", "tongue", "grin", "sad"),
+        "eyes" to listOf("dot", "shiny", "round", "arc", "sleepy", "wink", "star", "heart", "cat", "tear", "cross", "lash", "dizzy", "sparkle", "curious", "determined"),
+        "mouth" to listOf("smile", "cat", "open", "o", "flat", "tongue", "grin", "sad", "yawn", "whistle", "smirk", "wavy"),
         "cheeks" to listOf("none", "blush", "freckle", "round"),
         "face" to listOf("none", "round", "sun", "heart", "patch", "mustache", "mask"),
         "ears" to listOf("none", "cat", "bunny", "bear", "horn"),
@@ -138,8 +146,8 @@ object PartsData {
         "shape" to mapOf("round" to "동글이", "tall" to "길쭉이", "wide" to "납작이", "square" to "네모", "drop" to "물방울", "bean" to "콩", "tri" to "주먹밥", "cloud" to "구름"),
         "pattern" to mapOf("none" to "없음", "belly" to "배", "star" to "이마 별", "heart" to "이마 하트", "spots" to "점점이"),
         "wings" to mapOf("none" to "없음", "angel" to "천사 날개", "bat" to "박쥐 날개", "butterfly" to "나비 날개"),
-        "eyes" to mapOf("dot" to "동그랗게", "shiny" to "반짝", "round" to "눈동자", "arc" to "웃는 눈", "sleepy" to "졸린 눈", "wink" to "윙크", "star" to "별", "heart" to "하트", "cat" to "고양이", "tear" to "눈물", "cross" to "엑스", "lash" to "속눈썹"),
-        "mouth" to mapOf("smile" to "방긋", "cat" to "고양이", "open" to "활짝", "o" to "오", "flat" to "무표정", "tongue" to "메롱", "grin" to "이빨", "sad" to "시무룩"),
+        "eyes" to mapOf("dot" to "동그랗게", "shiny" to "반짝", "round" to "눈동자", "arc" to "웃는 눈", "sleepy" to "졸린 눈", "wink" to "윙크", "star" to "별", "heart" to "하트", "cat" to "고양이", "tear" to "눈물", "cross" to "엑스", "lash" to "속눈썹", "dizzy" to "어질어질", "sparkle" to "초롱초롱", "curious" to "호기심", "determined" to "의욕 불끈"),
+        "mouth" to mapOf("smile" to "방긋", "cat" to "고양이", "open" to "활짝", "o" to "오", "flat" to "무표정", "tongue" to "메롱", "grin" to "이빨", "sad" to "시무룩", "yawn" to "하품", "whistle" to "휘파람", "smirk" to "씨익", "wavy" to "오물오물"),
         "cheeks" to mapOf("none" to "없음", "blush" to "홍조", "freckle" to "주근깨", "round" to "진한 볼"),
         "face" to mapOf("none" to "없음", "round" to "동그란 안경", "sun" to "선글라스", "heart" to "하트 안경", "patch" to "안대", "mustache" to "수염", "mask" to "마스크"),
         "ears" to mapOf("none" to "없음", "cat" to "고양이 귀", "bunny" to "토끼 귀", "bear" to "곰 귀", "horn" to "뿔"),

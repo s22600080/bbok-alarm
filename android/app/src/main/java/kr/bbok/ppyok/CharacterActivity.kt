@@ -21,7 +21,9 @@ class CharacterActivity : Activity() {
             "임금님" to Parts(shape = "wide", color = c(0xFFF5E08E), eyes = "round", mouth = "grin", top = "crown", neck = "bowtie", accent = c(0xFFE07A5F)),
             "천사" to Parts(color = c(0xFFFFFFFF), eyes = "shiny", mouth = "o", top = "halo", wings = "angel"),
             "꼬마 악마" to Parts(shape = "square", color = c(0xFF9B7FD6), eyes = "wink", mouth = "tongue", ears = "horn", top = "none", wings = "bat"),
-            "겨울이" to Parts(shape = "bean", color = c(0xFFA8DEC9), eyes = "dot", top = "beanie", neck = "scarf", fx = "snow", accent = c(0xFFF0A28F))
+            "겨울이" to Parts(shape = "bean", color = c(0xFFA8DEC9), eyes = "dot", top = "beanie", neck = "scarf", fx = "snow", accent = c(0xFFF0A28F)),
+            "새침냥" to Parts(color = c(0xFFE9BD9F), eyes = "curious", mouth = "smirk", ears = "cat", top = "none", neck = "bell", accent = c(0xFFC92A3E)),
+            "달빛시인" to Parts(shape = "cloud", color = c(0xFFC6B2E7), eyes = "sparkle", mouth = "wavy", top = "halo", fx = "sparkle", sticker = "moon", stkx = 90f, stky = 44f, stkr = -12f)
         )
     }
 
@@ -51,6 +53,29 @@ class CharacterActivity : Activity() {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 for ((name, parts) in three) row.addView(tile(name, parts, parts == now))
                 root.addView(row)
+            }
+            root.addView(Ui.text(this, null, "말투", 16f, bold = true).apply { setPadding(d(4), d(16), 0, d(4)) })
+            root.addView(Ui.text(this, null, "알림 목록 위에 캐릭터가 한마디 건네요", 13f, Ui.MUTED).apply { setPadding(d(4), 0, 0, d(10)) })
+            val tone = Prefs.tone(this)
+            for (two in (listOf<Tone?>(null) + Tone.values()).chunked(2)) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (t in two) row.addView(toneChip(t, t == tone))
+                root.addView(row)
+            }
+        }
+    }
+
+    private fun toneChip(tone: Tone?, on: Boolean): View {
+        val label = tone?.label ?: "말 없이"
+        return Ui.text(this, null, label, 14f, if (on) Ui.PRIMARY_DARK else Ui.MUTED, on).apply {
+            gravity = Gravity.CENTER
+            minHeight = d(48)
+            background = Ui.round(this@CharacterActivity, Ui.CARD, 18, if (on) Ui.PRIMARY else 0, 3)
+            layoutParams = Ui.lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(d(4), 0, d(4), d(8)) }
+            contentDescription = label + if (on) ", 선택됨" else ""
+            setOnClickListener {
+                Prefs.setTone(this@CharacterActivity, tone)
+                render()
             }
         }
     }

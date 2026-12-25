@@ -226,6 +226,10 @@ object Overlay {
             setOnClickListener { hide(a) }
         })
         box.addView(header)
+        Prefs.tone(a)?.takeIf { unread > 0 }?.let { tone ->
+            val urgent = items.any { it.grade == "A" && it.state == Inbox.UNREAD }
+            box.addView(Ui.text(a, null, tone.line(unread, urgent), 13f, Ui.PRIMARY_DARK).apply { setPadding(0, 0, 0, d(2)) })
+        }
         items.take(4).forEach { item ->
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
