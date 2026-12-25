@@ -138,7 +138,10 @@ def _():
 def _():
     n = bubble()
     if n: sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1)
-    sh("cmd notification post -t Sale promo1 'Half price today'"); start(); top(); wait('Half price', 10); shot('12-normal')
+    r = sh("su shell cmd notification post -t Sale promo1 Half_price_today"); start(); top()
+    if not find('Half_price'): time.sleep(4)
+    if not find('Half_price'): raise AssertionError(r)
+    pass; shot('12-normal')
     if bubble(): raise AssertionError('튀어나왔다')
 @check('방해 금지 중에는 튀어나오지 않는다')
 def _():

@@ -87,7 +87,7 @@ object Overlay {
             minWidth = d(22)
             setPadding(d(6), 0, d(6), 0)
             background = Ui.round(a, 0xFFD6336C.toInt(), 11)
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, d(22), Gravity.TOP or Gravity.END)
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, d(22), Gravity.TOP or Gravity.END).apply { topMargin = d(10); marginEnd = d(6) }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val body = FrameLayout(a).apply {
