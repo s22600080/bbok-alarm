@@ -163,7 +163,11 @@ def clock(sec): sh(f'cmd alarm set-time {int(sec) * 1000}'); time.sleep(3)
 def _():
     sh('settings put global auto_time 0'); start(); n = scroll_to('저장된 알림 모두 지우기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19c2-erase'); tap('^지우기$'); sh('input keyevent HOME'); sms('Call me back', '5552222'); n = bubble(15)
     if not n: raise AssertionError('안 나왔다')
-    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); press('^나중에$')
+    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5)
+    for _ in range(6): # 문자 앱이 예전 문자까지 다시 알릴 때가 있다. 새 문자만 남긴다
+        if find('^받은 알림 1개$', windows()): break
+        n = find('^완료$', windows(), last=True); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2)
+    press('^나중에$')
     if bubble(): raise AssertionError('안 들어갔다')
     start(); top(); wait('분 뒤 다시', 10); shot('19d-snoozed'); sh('input keyevent HOME'); t = int(sh('date +%s')); clock(t + 65 * 60)
     if not bubble(60): raise AssertionError('다시 안 나왔다')
@@ -179,7 +183,7 @@ def _():
     if not bubble(15): raise AssertionError('껐는데도 안 나온다')
 @check('금융·보안 앱으로 지정하면 내용을 저장하지 않는다')
 def _():
-    top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)
+    start(); top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)
     if find('Are you there'): raise AssertionError('예전 내용이 남았다')
     sms('Balance 12345'); wait('금융·보안 앱 알림', 10)
     if find('Balance'): raise AssertionError('내용이 보인다')
