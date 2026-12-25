@@ -2,6 +2,7 @@ package kr.bbok.ppyok
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -102,6 +103,8 @@ class MainActivity : Activity() {
             if (!on) Overlay.hide(this)
             refresh()
         })
+        val quiet = if (Prefs.quietOn(this)) "${Quiet.clock(Prefs.quietStart(this))}~${Quiet.clock(Prefs.quietEnd(this))}" else "꺼짐"
+        holder.addView(row("조용한 시간", quiet) { quietDialog() })
         if (Settings.canDrawOverlays(this)) holder.addView(row("시험 알림 띄워 보기", "") {
             Prefs.setOverlayOn(this, true)
             Inbox.upsert(this, packageName, "test", "뾱! 이렇게 튀어나와요", "나를 끌어서 옮기거나, 누르면 받은 알림이 열려요", Classifier.B)
@@ -198,7 +201,7 @@ class MainActivity : Activity() {
         head.addView(Ui.text(this, null, "${Classifier.label(this, item.pkg)} · ${gradeLabel(item.grade)}$count", 13f, Ui.MUTED).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        head.addView(Ui.text(this, null, "${ago(item.posted)} · ${stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY_DARK else Ui.MUTED, item.state == Inbox.UNREAD))
+        head.addView(Ui.text(this, null, "${ago(item.posted)} · ${if (item.snoozed) again(item.snoozeUntil) else stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY_DARK else Ui.MUTED, item.state == Inbox.UNREAD))
         card.addView(head)
         if (item.title.isNotBlank()) Ui.text(this, card, item.title, 16f, bold = true).apply { setPadding(0, d(4), 0, 0) }
         if (item.body.isNotEmpty()) Ui.text(this, card, item.body, 14f)
@@ -213,7 +216,7 @@ class MainActivity : Activity() {
             actions.addView(b)
         }
         act("열기", true) { Inbox.setState(this, item.id, Inbox.READ); if (!Opener.open(this, item)) toast("이 앱은 여기서 열 수 없어요") }
-        act("나중에", false) { Inbox.setState(this, item.id, Inbox.WAITING) }
+        act("나중에", false) { snoozeDialog(item) }
         act("완료", false) { Inbox.setState(this, item.id, Inbox.DONE) }
         // 자주 쓰지 않는 두 가지는 한 번 더 눌러야 나온다.
         val more = Ui.text(this, null, "⋯", 22f, Ui.MUTED, true).apply {
@@ -225,6 +228,39 @@ class MainActivity : Activity() {
         actions.addView(more)
         card.addView(actions)
         return card
+    }
+
+    private fun snoozeDialog(item: Inbox.Item) {
+        AlertDialog.Builder(this)
+            .setTitle("언제 다시 알려 줄까요?")
+            .setItems(Snooze.CHOICES.map { it.first }.toTypedArray()) { _, i ->
+                Snooze.set(this, item.id, Snooze.CHOICES[i].second)
+                toast("${Snooze.CHOICES[i].first}에 다시 알려 줄게요")
+                Overlay.refresh()
+                refresh()
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    /** 조용한 시간을 켜고 끄고, 시작과 끝을 정한다. */
+    private fun quietDialog() {
+        val on = Prefs.quietOn(this)
+        val start = Prefs.quietStart(this)
+        val end = Prefs.quietEnd(this)
+        fun pick(now: Int, save: (Int) -> Unit) =
+            TimePickerDialog(this, { _, h, m -> save(h * 60 + m); refresh() }, now / 60, now % 60, false).show()
+        AlertDialog.Builder(this)
+            .setTitle("조용한 시간")
+            .setItems(arrayOf(if (on) "끄기" else "켜기", "시작 시각 (${Quiet.clock(start)})", "끝 시각 (${Quiet.clock(end)})")) { _, i ->
+                when (i) {
+                    0 -> { Prefs.setQuiet(this, !on); refresh() }
+                    1 -> pick(start) { Prefs.setQuiet(this, true, start = it) }
+                    else -> pick(end) { Prefs.setQuiet(this, true, end = it) }
+                }
+            }
+            .setNegativeButton("취소", null)
+            .show()
     }
 
     private fun moreDialog(item: Inbox.Item) {
@@ -297,6 +333,11 @@ class MainActivity : Activity() {
             min < 24 * 60 -> "${min / 60}시간 전"
             else -> "${min / (24 * 60)}일 전"
         }
+    }
+
+    private fun again(at: Long): String {
+        val min = (at - System.currentTimeMillis() + 59_999) / 60_000
+        return if (min < 60) "${min}분 뒤 다시" else "${(min + 30) / 60}시간 뒤 다시"
     }
 
     private fun gradeLabel(grade: String) = when (grade) {

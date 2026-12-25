@@ -22,6 +22,9 @@ class CharacterActivity : Activity() {
             "천사" to Parts(color = c(0xFFFFFFFF), eyes = "shiny", mouth = "o", top = "halo", wings = "angel"),
             "꼬마 악마" to Parts(shape = "square", color = c(0xFF9B7FD6), eyes = "wink", mouth = "tongue", ears = "horn", top = "none", wings = "bat"),
             "겨울이" to Parts(shape = "bean", color = c(0xFFA8DEC9), eyes = "dot", top = "beanie", neck = "scarf", fx = "snow", accent = c(0xFFF0A28F)),
+            "졸린 곰" to Parts(color = c(0xFFE9BD9F), eyes = "sleepy", mouth = "flat", cheeks = "round", ears = "bear", top = "beanie", neck = "scarf", accent = c(0xFF6B8FD4)),
+            "힙한 주먹밥" to Parts(shape = "tri", color = c(0xFFA8DEC9), eyes = "dot", mouth = "flat", face = "sun", top = "starant", fx = "notes"),
+            "나비 요정" to Parts(shape = "wide", color = c(0xFFA9CBE8), eyes = "round", mouth = "o", cheeks = "freckle", top = "flower", neck = "bowtie", wings = "butterfly", fx = "bubbles", accent = c(0xFFF0A28F)),
             "새침냥" to Parts(color = c(0xFFE9BD9F), eyes = "curious", mouth = "smirk", ears = "cat", top = "none", neck = "bell", accent = c(0xFFC92A3E)),
             "달빛시인" to Parts(shape = "cloud", color = c(0xFFC6B2E7), eyes = "sparkle", mouth = "wavy", top = "halo", fx = "sparkle", sticker = "moon", stkx = 90f, stky = 44f, stkr = -12f)
         )
@@ -52,6 +55,7 @@ class CharacterActivity : Activity() {
             for (three in ready.chunked(3)) {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 for ((name, parts) in three) row.addView(tile(name, parts, parts == now))
+                repeat(3 - three.size) { row.addView(View(this).apply { layoutParams = Ui.lp(0, 1, 1f).apply { setMargins(d(4), 0, d(4), 0) } }) }
                 root.addView(row)
             }
             root.addView(Ui.text(this, null, "말투", 16f, bold = true).apply { setPadding(d(4), d(16), 0, d(4)) })
@@ -60,8 +64,10 @@ class CharacterActivity : Activity() {
             for (two in (listOf<Tone?>(null) + Tone.values()).chunked(2)) {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 for (t in two) row.addView(toneChip(t, t == tone))
+                repeat(2 - two.size) { row.addView(View(this).apply { layoutParams = Ui.lp(0, 1, 1f).apply { setMargins(d(4), 0, d(4), 0) } }) }
                 root.addView(row)
             }
+            if (tone != null) root.addView(Ui.text(this, null, "예: " + tone.line(3, false), 14f).apply { setPadding(d(4), d(4), 0, d(8)) })
         }
     }
 

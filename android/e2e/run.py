@@ -169,6 +169,35 @@ def _():
 def _():
     start(); n = scroll_to('캐릭터 바꾸기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); wait('바로 쓰는 캐릭터'); shot('15-characters'); tap('^냥이$'); wait('냥이, 사용 중'); shot('16-picked')
     top(); tap('^직접 꾸미기$'); wait('이 모습으로 저장', 5) if find('이 모습으로 저장') else None; tap('^머리'); tap('머리 위'); tap('^왕관'); shot('17-decorate'); tap('^색$'); shot('18-colors'); n = scroll_to('이 모습으로 저장'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); wait('바로 쓰는 캐릭터'); shot('19-saved')
+@check('말투를 고르면 목록에서 한마디 한다')
+def _():
+    start(); n = scroll_to('캐릭터 바꾸기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('^츤데레 동반자$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('츤데레 동반자, 선택됨'); shot('19b-tone')
+    n = scroll_to('예: 흥, 깜빡할까 봐'); sh('input keyevent HOME'); sms('Tone check', '5551111'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('19c-tone-list'); x = windows()
+    if not find('흥, 깜빡할까 봐', x): raise AssertionError('말이 없다')
+    press('^닫기$')
+def clock(sec): sh(f'cmd alarm set-time {int(sec) * 1000}'); time.sleep(3)
+@check('나중에를 누르면 들어갔다가 시간이 되면 다시 나온다')
+def _():
+    sh('settings put global auto_time 0'); start(); top(); tap('저장된 알림 모두 지우기') if find('저장된 알림 모두 지우기') else None
+    if not find('^지우기$'): n = scroll_to('저장된 알림 모두 지우기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2)
+    tap('^지우기$'); sh('input keyevent HOME'); sms('Call me back', '5552222'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); press('^나중에$')
+    if bubble(): raise AssertionError('안 들어갔다')
+    start(); top(); wait('분 뒤 다시', 10); shot('19d-snoozed'); sh('input keyevent HOME'); t = int(sh('date +%s')); clock(t + 65 * 60)
+    if not bubble(60): raise AssertionError('다시 안 나왔다')
+    shot('19e-again'); start(); top(); wait('미확인', 10); tap('^나중에$'); wait('언제 다시 알려 줄까요'); shot('19f-when'); tap('^1시간 뒤$'); wait('시간 뒤 다시', 10)
+@check('조용한 시간에는 모아 두기만 한다')
+def _():
+    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
+    night = t + (int(23.5 * 3600) - local) % 86400; clock(night); sh('input keyevent HOME'); n = bubble()
+    if n: raise AssertionError('밤인데 미룬 알림이 나왔다')
+    sms('Late night', '5553333'); hit = bubble(4); start(); top(); wait('Late night', 10)
+    if hit: raise AssertionError('튀어나왔다')
+    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); tap('^끄기$'); sh('input keyevent HOME'); sms('Are you up', '5554444')
+    if not bubble(15): raise AssertionError('껐는데도 안 나온다')
 @check('어두운 화면')
 def _():
     sh('cmd uimode night yes'); time.sleep(2); start(); top(); wait('받은 알림'); shot('20-dark'); n = bubble(3); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('21-dark-list'); press('^닫기$')

@@ -38,6 +38,8 @@
             android:name=".DecorateActivity"
             android:exported="false" />
 
+        <receiver android:name=".SnoozeReceiver" android:exported="false" />
+
         <service
             android:name=".AlarmListener"
             android:exported="true"

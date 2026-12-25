@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.security.MessageDigest
 
-class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 1) {
+class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE items (" +
@@ -19,12 +19,15 @@ class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 1) {
                 "grade TEXT NOT NULL, " +
                 "state TEXT NOT NULL, " +
                 "posted INTEGER NOT NULL, " +
-                "group_count INTEGER NOT NULL DEFAULT 1)"
+                "group_count INTEGER NOT NULL DEFAULT 1, " +
+                "snooze_until INTEGER NOT NULL DEFAULT 0)"
         )
         db.execSQL("CREATE INDEX idx_items_key ON items(key_hash)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE items ADD COLUMN snooze_until INTEGER NOT NULL DEFAULT 0")
+    }
 }
 
 /** 받은 알림 저장소. 제목과 본문은 암호화해서 저장하고, 7일이 지나면 지운다. */
@@ -48,8 +51,12 @@ object Inbox {
         val state: String,
         val posted: Long,
         val count: Int,
-        val keyHash: String
-    )
+        val keyHash: String,
+        val snoozeUntil: Long = 0
+    ) {
+        /** 나중에 다시 알려 달라고 미뤄 둔 알림. 그때까지 캐릭터가 다시 보여 주지 않는다. */
+        val snoozed: Boolean get() = state == WAITING && snoozeUntil > System.currentTimeMillis()
+    }
 
     private fun open(c: Context): SQLiteDatabase {
         val h = helper ?: synchronized(this) {
@@ -83,6 +90,7 @@ object Inbox {
             put("grade", grade)
             put("state", UNREAD)
             put("posted", now)
+            put("snooze_until", 0)
         }
         db.query(
             "items", arrayOf("id", "group_count"),
@@ -133,7 +141,8 @@ object Inbox {
                         state = cur.str("state"),
                         posted = cur.lng("posted"),
                         count = cur.num("group_count"),
-                        keyHash = cur.str("key_hash")
+                        keyHash = cur.str("key_hash"),
+                        snoozeUntil = cur.lng("snooze_until")
                     )
                 )
             }
@@ -142,9 +151,22 @@ object Inbox {
     }
 
     @Synchronized
-    fun setState(c: Context, id: Long, state: String) {
-        open(c).update("items", ContentValues().apply { put("state", state) }, "id = ?", arrayOf(id.toString()))
+    fun setState(c: Context, id: Long, state: String, snoozeUntil: Long = 0) {
+        open(c).update("items", ContentValues().apply { put("state", state); put("snooze_until", snoozeUntil) }, "id = ?", arrayOf(id.toString()))
     }
+
+    /** 미뤄 둔 시각이 된 알림을 미확인으로 되돌리고, 되돌린 수를 준다. */
+    @Synchronized
+    fun wakeSnoozed(c: Context, now: Long): Int = open(c).update(
+        "items", ContentValues().apply { put("state", UNREAD); put("snooze_until", 0) },
+        "state = ? AND snooze_until > 0 AND snooze_until <= ?", arrayOf(WAITING, now.toString())
+    )
+
+    /** 다음에 다시 알릴 시각. 없으면 null. */
+    @Synchronized
+    fun nextSnooze(c: Context): Long? = open(c).rawQuery(
+        "SELECT MIN(snooze_until) FROM items WHERE state = ? AND snooze_until > 0", arrayOf(WAITING)
+    ).use { cur -> if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else null }
 
     @Synchronized
     fun deleteByPkg(c: Context, pkg: String) {

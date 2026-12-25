@@ -26,6 +26,7 @@ class AlarmListener : NotificationListenerService() {
     override fun onListenerConnected() {
         live = this
         Inbox.purgeExpired(this)
+        Snooze.wake(this)
     }
 
     override fun onListenerDisconnected() {
@@ -45,7 +46,7 @@ class AlarmListener : NotificationListenerService() {
         val ranked = rankingMap.getRanking(sbn.key, ranking)
         val importance = if (ranked) ranking.importance else NotificationManager.IMPORTANCE_DEFAULT
         // 방해 금지 중이면 모아 두기만 하고 튀어나오지 않는다.
-        val quiet = ranked && !ranking.matchesInterruptionFilter()
+        val quiet = (ranked && !ranking.matchesInterruptionFilter()) || (grade != Classifier.A && Quiet.now(this))
 
         val secure = Classifier.isSecure(this, pkg)
         val title = if (secure) "금융·보안 앱 알림" else text(n, Notification.EXTRA_TITLE)
