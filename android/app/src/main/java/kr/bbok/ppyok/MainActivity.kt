@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         })
         head.addView(Ui.text(this, null, "${ago(item.posted)} · ${stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY_DARK else Ui.MUTED, item.state == Inbox.UNREAD))
         card.addView(head)
-        Ui.text(this, card, item.title, 16f, bold = true).apply { setPadding(0, d(4), 0, 0) }
+        if (item.title.isNotBlank()) Ui.text(this, card, item.title, 16f, bold = true).apply { setPadding(0, d(4), 0, 0) }
         if (item.body.isNotEmpty()) Ui.text(this, card, item.body, 14f)
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

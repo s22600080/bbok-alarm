@@ -41,7 +41,7 @@ def gone(t, sec=10):
         time.sleep(.5)
     raise AssertionError(f'아직 보임: {t}')
 def back(): sh('input keyevent BACK'); time.sleep(1.2)
-def start(): sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(1.5)
+def start(): sh(f'am start -W -f 0x14000000 -n {PKG}/.MainActivity'); time.sleep(1.5)
 def focus(): return re.search(r'mCurrentFocus.*', sh('dumpsys window'))[0]
 
 def check(name):
@@ -63,7 +63,7 @@ def windows():
 def bubble(sec=0):
     end = time.time() + sec
     while True:
-        n = find(r'^뾱알림(, 새 알림 \d+개)?$', '\n'.join(m for m in re.findall(r'<node [^>]*>', windows()) if 'package="kr.bbok.ppyok"' in m and 'content-desc="뾱' in m))
+        n = find(r'^뾱알림(, 새 알림 \d+개)?$', '\n'.join(m for m in re.findall(r'<node [^>]*>', windows()) if 'package="kr.bbok.ppyok"' in m and 'content-desc="뾱' in m) or '-')
         if n or time.time() >= end: return n
         time.sleep(1)
 def press(t):
@@ -138,13 +138,13 @@ def _():
 def _():
     n = bubble()
     if n: sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1)
-    sh("cmd notification post -t Sale promo1 'Half price today'"); wait('Half price', 10); shot('12-normal')
+    sh("cmd notification post -t Sale promo1 'Half price today'"); start(); top(); wait('Half price', 10); shot('12-normal')
     if bubble(): raise AssertionError('튀어나왔다')
 @check('방해 금지 중에는 튀어나오지 않는다')
 def _():
     sh('cmd notification set_dnd none'); sms('Are you there?'); hit = bubble(3); sh('cmd notification set_dnd off')
     if hit: raise AssertionError('튀어나왔다')
-    wait('Are you there', 10)
+    start(); wait('Are you there', 10)
 @check('금융·보안 앱으로 지정하면 내용을 저장하지 않는다')
 def _():
     top(); x = [n for n in nodes(ui()) if n[0].get('content-desc') == '더 보기']; sh(f'input tap {x[0][1][0]} {x[0][1][1]}'); time.sleep(1.2); shot('13-more'); tap('금융·보안 앱으로 지정'); time.sleep(1)

@@ -232,7 +232,7 @@ object Overlay {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
             }
             card.addView(Ui.text(a, null, Classifier.label(a, item.pkg), 12f, Ui.MUTED))
-            card.addView(Ui.text(a, null, item.title, 15f, Ui.INK, true))
+            if (item.title.isNotBlank()) card.addView(Ui.text(a, null, item.title, 15f, Ui.INK, true))
             if (item.body.isNotEmpty()) {
                 card.addView(Ui.text(a, null, item.body, 13f, Ui.MUTED).apply { maxLines = 2 })
             }
