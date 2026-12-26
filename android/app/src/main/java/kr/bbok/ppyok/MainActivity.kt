@@ -109,6 +109,8 @@ class MainActivity : Activity() {
         holder.addView(row("조용한 시간", quiet) { quietDialog() })
         val every = Snooze.REMIND_CHOICES.firstOrNull { it.second == Prefs.remindEvery(this) } ?: Snooze.REMIND_CHOICES[0]
         holder.addView(row("놓친 알림 다시 알리기", if (every.second == 0) "꺼짐" else every.first) { remindDialog() })
+        val must = Prefs.must(this).size
+        holder.addView(row("꼭 알려 줄 앱", if (must == 0) "없음" else "${must}개") { mustDialog() })
         if (Settings.canDrawOverlays(this)) holder.addView(row("시험 알림 띄워 보기", "") {
             Prefs.setOverlayOn(this, true)
             Inbox.upsert(this, packageName, "test", "뾱! 이렇게 튀어나와요", "나를 끌어서 옮기거나, 누르면 받은 알림이 열려요", Classifier.B)
@@ -259,6 +261,17 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("취소", null)
             .show()
+    }
+
+    /** 은행이나 택배처럼 저절로는 튀어나오지 않는 앱 가운데 꼭 알려 줄 앱을 고른다. */
+    private fun mustDialog() {
+        val chosen = HashSet(Prefs.must(this))
+        val apps = (Inbox.senders(this) + chosen.sorted()).distinct().filter { it != packageName }
+        val box = AlertDialog.Builder(this).setTitle("꼭 알려 줄 앱")
+        if (apps.isEmpty()) box.setMessage("알림을 보낸 앱이 여기에 나와요. 알림이 몇 개 온 뒤에 다시 열어 주세요.").setPositiveButton("확인", null).show()
+        else box.setMultiChoiceItems(apps.map { Classifier.label(this, it) }.toTypedArray(), apps.map { it in chosen }.toBooleanArray()) { _, i, on ->
+            if (on) chosen.add(apps[i]) else chosen.remove(apps[i])
+        }.setPositiveButton("저장") { _, _ -> Prefs.setMust(this, chosen); refresh() }.setNegativeButton("취소", null).show()
     }
 
     /** 조용한 시간을 켜고 끄고, 시작과 끝을 정한다. */

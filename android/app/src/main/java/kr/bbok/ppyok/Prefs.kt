@@ -42,6 +42,14 @@ object Prefs {
     fun extraSecure(c: Context): Set<String> =
         HashSet(sp(c).getStringSet("secure_extra", emptySet()) ?: emptySet())
 
+    /** 꼭 알려 달라고 고른 앱. 종류가 "일반"이거나 금융·보안 앱이어도 캐릭터가 나온다. */
+    fun must(c: Context): Set<String> =
+        HashSet(sp(c).getStringSet("must", emptySet()) ?: emptySet())
+
+    fun setMust(c: Context, pkgs: Set<String>) {
+        sp(c).edit().putStringSet("must", HashSet(pkgs)).apply()
+    }
+
     /** 떠 있는 캐릭터의 자리(화면 오른쪽 아래에서 떨어진 거리, dp). */
     fun spot(c: Context): Pair<Int, Int> = sp(c).getInt("spot_x", 16) to sp(c).getInt("spot_y", 120)
 

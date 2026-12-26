@@ -145,6 +145,14 @@ def _():
     if not find('Half_price'): raise AssertionError(r)
     pass; shot('12-normal')
     if bubble(): raise AssertionError('튀어나왔다')
+@check('꼭 알려 줄 앱으로 고르면 일반 알림도 튀어나온다')
+def _():
+    start(); n = scroll_to('^꼭 알려 줄 앱$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('12b-must'); n = wait('(?i)shell|셸|쉘'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(.8); tap('^저장$'); time.sleep(1)
+    sh('input keyevent HOME'); sh("su shell cmd notification post -t Parcel parcel1 Arrives_today"); hit = bubble(12); shot('12c-must-bubble')
+    start(); n = scroll_to('^꼭 알려 줄 앱$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); n = wait('(?i)shell|셸|쉘'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(.8); tap('^저장$'); time.sleep(1)
+    n = bubble()
+    if n: sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1)
+    if not hit: raise AssertionError('안 튀어나왔다')
 @check('방해 금지 중에는 튀어나오지 않는다')
 def _():
     sh('cmd notification set_dnd none'); sms('Are you there?'); hit = bubble(3); sh('cmd notification set_dnd off')
