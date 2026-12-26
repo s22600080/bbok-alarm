@@ -201,7 +201,7 @@ def _():
     n = bubble(); sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
 @check('조용한 시간에는 모아 두기만 한다')
 def _():
-    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
+    start(); n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
     night = t + (int(23.5 * 3600) - local) % 86400; clock(night); sh('input keyevent HOME'); n = bubble()
     if n: raise AssertionError('밤인데 미룬 알림이 나왔다')
     sms('Late night', '5553333'); hit = bubble(4); start(); top(); wait('Late night', 10)
