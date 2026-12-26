@@ -33,6 +33,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        AlarmListener.reconnect(this)
         Snooze.wake(this)
         refresh()
         live = { refresh() }
@@ -213,7 +214,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(12) }
         }
         fun act(label: String, soft: Boolean, run: () -> Unit) {
-            val b = (if (soft) Ui.softButton(this, label) { run(); refresh() } else Ui.plainButton(this, label) { run(); refresh() })
+            val b = (if (soft) Ui.softButton(this, label) { run(); Overlay.refresh(); refresh() } else Ui.plainButton(this, label) { run(); Overlay.refresh(); refresh() })
             b.background = Ui.round(this, if (soft) Ui.SOFT else Ui.BG, 14)
             b.layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
             actions.addView(b)
@@ -294,6 +295,7 @@ class MainActivity : Activity() {
                     Inbox.deleteByPkg(this, item.pkg)
                     toast("이 앱의 알림은 내용을 저장하지 않아요")
                 }
+                Overlay.refresh()
                 refresh()
             }
             .setNegativeButton("취소", null)

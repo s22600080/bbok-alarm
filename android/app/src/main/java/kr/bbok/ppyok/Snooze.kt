@@ -1,12 +1,15 @@
 package kr.bbok.ppyok
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * "나중에": 고른 시간이 지나면 캐릭터가 다시 튀어나온다.
@@ -36,31 +39,34 @@ object Snooze {
 
     fun setRemindEvery(c: Context, minutes: Int) {
         Prefs.setRemindEvery(c, minutes)
-        if (minutes <= 0) Inbox.clearReminds(c)
+        Inbox.moveReminds(c, if (minutes > 0) System.currentTimeMillis() + minutes * MIN else null)
         schedule(c)
     }
 
-    /** 시각이 된 알림을 깨운다. 방해받고 싶지 않은 때라면 깨우지 않고 뒤로 미룬다. */
+    /**
+     * 시각이 된 알림을 깨운다. 방해받고 싶지 않은 때라면 깨우지 않고 뒤로 미룬다.
+     * 놓친 알림은 볼 수 있을 때만 다시 알리고 횟수를 쓴다. 화면이 꺼져 있으면 켜서 잠금을 풀 때(AlarmListener) 다시 불린다.
+     */
     fun wake(c: Context) {
         val now = System.currentTimeMillis()
-        val next = Inbox.nextWake(c) ?: return
-        if (next <= now) {
-            val dnd = (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).currentInterruptionFilter
-            val busy = dnd > NotificationManager.INTERRUPTION_FILTER_ALL
-            if (busy || Quiet.now(c)) {
-                schedule(c, if (Quiet.now(c)) Quiet.endsAt(c) else now + 15 * MIN)
-                return
-            }
-            // 화면이 꺼져 있으면 보지 못하니 놓친 알림의 횟수를 쓰지 않는다. 미룬 알림은 약속한 때에 꺼낸다.
-            val every = Prefs.remindEvery(c).coerceAtLeast(10) * MIN
-            val seen = (c.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
-            val again = if (seen) Inbox.takeReminds(c, now, now + every, MAX_REMINDS) else { Inbox.delayReminds(c, now, now + every); 0 }
-            if (Inbox.wakeSnoozed(c, now) + again > 0) {
-                if (Prefs.overlayOn(c)) Overlay.onImportant(c)
-                MainActivity.live?.invoke()
-            }
+        val due = Inbox.nextWake(c) ?: return schedule(c, null)
+        if (due > now) return schedule(c, due)
+        val notes = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Quiet.now(c)) return schedule(c, Quiet.endsAt(c))
+        if (notes.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return schedule(c, now + 15 * MIN)
+        val every = Prefs.remindEvery(c) * MIN
+        val next = if (every > 0) now + every else 0
+        val show = Prefs.overlayOn(c) && Settings.canDrawOverlays(c)
+        val seen = show && (c.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive &&
+            !(c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked &&
+            c.packageName in NotificationManagerCompat.getEnabledListenerPackages(c)
+        // 곧 다시 알릴 것도 한 번에 알려서 몇 분마다 튀어나오지 않게 한다. 미룬 알림은 화면이 꺼져 있어도 약속한 때에 꺼내 둔다.
+        val again = if (seen && every > 0) Inbox.takeReminds(c, now + every / 3, next, MAX_REMINDS) else 0
+        if (Inbox.wakeSnoozed(c, now, next) + again > 0) {
+            if (show) Overlay.onImportant(c)
+            MainActivity.live?.invoke()
         }
-        schedule(c)
+        schedule(c, Inbox.nextWake(c, now))
     }
 
     private fun schedule(c: Context, at: Long? = Inbox.nextWake(c)) {

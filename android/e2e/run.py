@@ -188,7 +188,17 @@ def _():
     late = '' if bubble(60) else '시험기의 알람이 늦어 직접 울림'
     if late: sh(f'am broadcast -n {PKG}/.SnoozeReceiver')
     if not bubble(10): raise AssertionError('다시 안 나왔다')
-    shot('19f3-remind-again'); return late
+    shot('19f3-remind-again')
+    for i in range(5): sh(f"su shell cmd notification post -t Ad{i} ad{i} Buy_now_{i}") # 그새 광고가 쌓여도 놓친 글이 목록 맨 위에 있다
+    time.sleep(3); n = bubble(5); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('19f4-missed-first')
+    if not find('Missed ping', windows()): raise AssertionError('다시 알린 글이 목록에 없다')
+    press('^닫기$'); return late
+@check('화면이 꺼진 사이 때가 지나면 켤 때 알린다')
+def _():
+    sh('input keyevent SLEEP'); time.sleep(2); clock(int(sh('date +%s')) + 31 * 60); sh(f'am broadcast -n {PKG}/.SnoozeReceiver'); time.sleep(2)
+    sh('input keyevent WAKEUP'); time.sleep(1); sh('wm dismiss-keyguard'); time.sleep(1); sh('input keyevent HOME')
+    if not bubble(15): raise AssertionError('켰는데 안 나왔다')
+    n = bubble(); sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
 @check('조용한 시간에는 모아 두기만 한다')
 def _():
     n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400

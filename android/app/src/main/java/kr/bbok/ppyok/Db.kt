@@ -59,7 +59,8 @@ object Inbox {
         val posted: Long,
         val count: Int,
         val keyHash: String,
-        val snoozeUntil: Long = 0
+        val snoozeUntil: Long = 0,
+        val reminds: Int = 0
     ) {
         /** 나중에 다시 알려 달라고 미뤄 둔 알림. 그때까지 캐릭터가 다시 보여 주지 않는다. */
         val snoozed: Boolean get() = state == WAITING && snoozeUntil > System.currentTimeMillis()
@@ -84,9 +85,10 @@ object Inbox {
 
     /**
      * 같은 알림 키가 다시 오면 새 항목을 만들지 않고 기존 항목을 갱신한다(3.5 연속 알림 통합).
+     * [made]는 앱이 적은 글의 시각(소리 없이 고쳐 올린 것은 0). 글자가 같아도 이 시각이 나중이면 새 글이다("새 메시지"만 보이는 메신저).
      * 저장한 줄의 번호. 미뤄 둔 알림이 그대로 다시 왔으면 아무것도 바꾸지 않고 [SNOOZED]를 준다.
      */
-    fun upsert(c: Context, pkg: String, key: String, title: String, body: String, grade: String): Long {
+    fun upsert(c: Context, pkg: String, key: String, title: String, body: String, grade: String, made: Long = 0): Long {
         val db = open(c)
         val now = System.currentTimeMillis()
         db.delete("items", "posted < ?", arrayOf((now - RETENTION_MS).toString()))
@@ -102,7 +104,7 @@ object Inbox {
             put("snooze_until", 0)
         }
         db.query(
-            "items", arrayOf("id", "group_count", "state", "snooze_until", "title", "body"),
+            "items", arrayOf("id", "group_count", "state", "snooze_until", "title", "body", "posted"),
             "key_hash = ? AND state != ?", arrayOf(kh, DONE),
             null, null, "posted DESC", "1"
         ).use { cur ->
@@ -113,7 +115,7 @@ object Inbox {
                 if (same && cur.getString(2) == WAITING && cur.getLong(3) > now) return SNOOZED
                 values.put("group_count", cur.getInt(1) + 1)
                 // 내용이 새로우면 다시 알리는 횟수를 처음부터 센다. 그대로면 이어서 세어 끝없이 알리지 않는다.
-                if (!same) { values.put("remind_at", 0); values.put("reminds", 0) }
+                if (!same || made > cur.getLong(6)) { values.put("remind_at", 0); values.put("reminds", 0) }
                 db.update("items", values, "id = ?", arrayOf(id.toString()))
                 return id
             }
@@ -138,11 +140,13 @@ object Inbox {
     }
 
     @Synchronized
-    fun list(c: Context, limit: Int = 50): List<Item> {
+    fun list(c: Context, limit: Int = 50, missedFirst: Boolean = false): List<Item> {
         purgeExpired(c)
+        // 캐릭터가 다시 알린 글이 그새 쌓인 다른 알림에 밀려 안 보이면 다시 알린 보람이 없다.
+        val order = if (missedFirst) "(state = '$UNREAD' AND reminds > 0) DESC, (state = '$UNREAD' AND grade IN ('A', 'B')) DESC, posted DESC" else "posted DESC"
         val out = ArrayList<Item>()
         open(c).query(
-            "items", null, "state != ?", arrayOf(DONE), null, null, "posted DESC", limit.toString()
+            "items", null, "state != ?", arrayOf(DONE), null, null, order, limit.toString()
         ).use { cur ->
             while (cur.moveToNext()) {
                 out.add(
@@ -156,7 +160,8 @@ object Inbox {
                         posted = cur.lng("posted"),
                         count = cur.num("group_count"),
                         keyHash = cur.str("key_hash"),
-                        snoozeUntil = cur.lng("snooze_until")
+                        snoozeUntil = cur.lng("snooze_until"),
+                        reminds = cur.num("reminds")
                     )
                 )
             }
@@ -165,14 +170,18 @@ object Inbox {
     }
 
     @Synchronized
+    fun unread(c: Context): Int = open(c).rawQuery("SELECT COUNT(*) FROM items WHERE state = ?", arrayOf(UNREAD))
+        .use { cur -> if (cur.moveToFirst()) cur.getInt(0) else 0 }
+
+    @Synchronized
     fun setState(c: Context, id: Long, state: String, snoozeUntil: Long = 0) {
-        open(c).update("items", ContentValues().apply { put("state", state); put("snooze_until", snoozeUntil) }, "id = ?", arrayOf(id.toString()))
+        open(c).update("items", ContentValues().apply { put("state", state); put("snooze_until", snoozeUntil); put("remind_at", 0) }, "id = ?", arrayOf(id.toString()))
     }
 
-    /** 미뤄 둔 시각이 된 알림을 미확인으로 되돌리고, 되돌린 수를 준다. */
+    /** 미뤄 둔 시각이 된 알림을 미확인으로 되돌리고, 되돌린 수를 준다. 또 놓치면 [next]에 다시 알린다(0이면 안 알림). */
     @Synchronized
-    fun wakeSnoozed(c: Context, now: Long): Int = open(c).update(
-        "items", ContentValues().apply { put("state", UNREAD); put("snooze_until", 0) },
+    fun wakeSnoozed(c: Context, now: Long, next: Long): Int = open(c).update(
+        "items", ContentValues().apply { put("state", UNREAD); put("snooze_until", 0); put("reminds", 1); put("remind_at", next) },
         "state = ? AND snooze_until > 0 AND snooze_until <= ?", arrayOf(WAITING, now.toString())
     )
 
@@ -185,32 +194,24 @@ object Inbox {
         )
     }
 
-    /** 다시 알릴 때가 된 알림의 횟수를 하나 올리고, 그 수를 준다. [max]번 알린 것은 더 예약하지 않는다. */
+    /** [until]까지 다시 알릴 알림의 횟수를 하나 올리고, 그 수를 준다. [max]번 알린 것은 더 예약하지 않는다. */
     @Synchronized
-    fun takeReminds(c: Context, now: Long, next: Long, max: Int): Int = open(c).compileStatement(
+    fun takeReminds(c: Context, until: Long, next: Long, max: Int): Int = open(c).compileStatement(
         "UPDATE items SET reminds = reminds + 1, remind_at = CASE WHEN reminds + 1 >= $max THEN 0 ELSE $next END " +
-            "WHERE state = '$UNREAD' AND remind_at > 0 AND remind_at <= $now"
+            "WHERE state = '$UNREAD' AND remind_at > 0 AND remind_at <= $until"
     ).use { it.executeUpdateDelete() }
 
-    /** 볼 수 없을 때(화면이 꺼짐)는 횟수를 쓰지 않고 뒤로 미룬다. */
+    /** 다시 알리는 간격을 바꾸면 기다리던 것도 [at]으로 옮긴다. null이면 멈추고 -1로 표시해, 다시 켰을 때 이어서 한다. */
     @Synchronized
-    fun delayReminds(c: Context, now: Long, next: Long) {
-        open(c).update(
-            "items", ContentValues().apply { put("remind_at", next) },
-            "remind_at > 0 AND remind_at <= ?", arrayOf(now.toString())
-        )
+    fun moveReminds(c: Context, at: Long?) {
+        open(c).update("items", ContentValues().apply { put("remind_at", at ?: -1L) }, if (at == null) "remind_at > 0" else "remind_at != 0", null)
     }
 
+    /** [after]보다 나중 가운데 가장 먼저 다시 알릴 시각(미뤄 둔 것과 확인하지 않은 것). 없으면 null. */
     @Synchronized
-    fun clearReminds(c: Context) {
-        open(c).update("items", ContentValues().apply { put("remind_at", 0) }, "remind_at > 0", null)
-    }
-
-    /** 다음에 다시 알릴 시각(미뤄 둔 것과 확인하지 않은 것 가운데 이른 쪽). 없으면 null. */
-    @Synchronized
-    fun nextWake(c: Context): Long? = open(c).rawQuery(
-        "SELECT MIN(t) FROM (SELECT snooze_until AS t FROM items WHERE state = ? AND snooze_until > 0 " +
-            "UNION ALL SELECT remind_at FROM items WHERE state = ? AND remind_at > 0)", arrayOf(WAITING, UNREAD)
+    fun nextWake(c: Context, after: Long = 0): Long? = open(c).rawQuery(
+        "SELECT MIN(t) FROM (SELECT snooze_until AS t FROM items WHERE state = ? " +
+            "UNION ALL SELECT remind_at FROM items WHERE state = ?) WHERE t > $after", arrayOf(WAITING, UNREAD)
     ).use { cur -> if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else null }
 
     @Synchronized
