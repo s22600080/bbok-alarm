@@ -214,6 +214,11 @@ object Inbox {
             "UNION ALL SELECT remind_at FROM items WHERE state = ?) WHERE t > $after", arrayOf(WAITING, UNREAD)
     ).use { cur -> if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else null }
 
+    /** 알림을 보낸 적이 있는 앱들. 자주 보낸 앱이 앞에 온다. */
+    @Synchronized
+    fun senders(c: Context): List<String> = open(c).rawQuery("SELECT pkg FROM items GROUP BY pkg ORDER BY SUM(group_count) DESC", null)
+        .use { cur -> List(cur.count) { i -> cur.moveToPosition(i); cur.getString(0) } }
+
     @Synchronized
     fun deleteByPkg(c: Context, pkg: String) {
         open(c).delete("items", "pkg = ?", arrayOf(pkg))

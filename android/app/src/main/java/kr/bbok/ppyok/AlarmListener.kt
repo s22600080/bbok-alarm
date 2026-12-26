@@ -72,7 +72,9 @@ class AlarmListener : NotificationListenerService() {
         if (pkg == packageName || pkg in Prefs.blocked(this)) return
 
         val n = sbn.notification
-        val grade = Classifier.grade(n) ?: return
+        // 꼭 알려 달라고 고른 앱의 알림은 "일반"이어도 중요로 본다. 광고로 표시된 것은 그대로 둔다.
+        val must = pkg in Prefs.must(this)
+        val grade = (Classifier.grade(n) ?: return).let { if (must && it == Classifier.C) Classifier.B else it }
         val ranking = Ranking()
         val ranked = rankingMap.getRanking(sbn.key, ranking)
         val importance = if (ranked) ranking.importance else NotificationManager.IMPORTANCE_DEFAULT
@@ -88,7 +90,7 @@ class AlarmListener : NotificationListenerService() {
         val id = Inbox.upsert(this, pkg, sbn.key, title, body, grade, if ((n.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0) 0 else n.`when`)
         if (id == Inbox.SNOOZED) return
         // 지금 방해 금지나 조용한 시간이어도 예약은 해 둔다. 그 시간이 끝난 뒤에 알린다.
-        val important = !secure && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)
+        val important = (must || !secure) && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)
         if (important) Snooze.remind(this, id)
         Snooze.wake(this) // 휴대폰이 알람을 늦췄어도 다른 알림이 온 김에 챙긴다
 
