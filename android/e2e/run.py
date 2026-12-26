@@ -177,6 +177,18 @@ def _():
     if not bubble(10): raise AssertionError('다시 안 나왔다')
     shot('19e-again'); start(); top(); wait('미확인', 10); tap('^나중에$'); wait('언제 다시 알려 줄까요'); shot('19f-when'); tap('^1시간 뒤$'); wait('시간 뒤 다시', 10)
     return late
+@check('확인하지 않은 알림은 시간이 지나면 저절로 다시 나온다')
+def _():
+    start(); scroll_to('놓친 알림 다시 알리기'); wait('^30분마다$'); shot('19f2-remind')
+    sh('input keyevent HOME'); sms('Missed ping', '5556666'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
+    if bubble(): raise AssertionError('안 숨었다')
+    sh('input keyevent WAKEUP'); clock(int(sh('date +%s')) + 31 * 60)
+    late = '' if bubble(60) else '시험기의 알람이 늦어 직접 울림'
+    if late: sh(f'am broadcast -n {PKG}/.SnoozeReceiver')
+    if not bubble(10): raise AssertionError('다시 안 나왔다')
+    shot('19f3-remind-again'); return late
 @check('조용한 시간에는 모아 두기만 한다')
 def _():
     n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400

@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.security.MessageDigest
 
-class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 2) {
+class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE items (" +
@@ -20,13 +20,19 @@ class Db(context: Context) : SQLiteOpenHelper(context, "ppyok.db", null, 2) {
                 "state TEXT NOT NULL, " +
                 "posted INTEGER NOT NULL, " +
                 "group_count INTEGER NOT NULL DEFAULT 1, " +
-                "snooze_until INTEGER NOT NULL DEFAULT 0)"
+                "snooze_until INTEGER NOT NULL DEFAULT 0, " +
+                "remind_at INTEGER NOT NULL DEFAULT 0, " +
+                "reminds INTEGER NOT NULL DEFAULT 0)"
         )
         db.execSQL("CREATE INDEX idx_items_key ON items(key_hash)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) db.execSQL("ALTER TABLE items ADD COLUMN snooze_until INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE items ADD COLUMN remind_at INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE items ADD COLUMN reminds INTEGER NOT NULL DEFAULT 0")
+        }
     }
 }
 
@@ -106,6 +112,8 @@ object Inbox {
                 val same = dec(cur.getString(4)) == title.take(120) && dec(cur.getString(5)) == body.take(300)
                 if (same && cur.getString(2) == WAITING && cur.getLong(3) > now) return SNOOZED
                 values.put("group_count", cur.getInt(1) + 1)
+                // 내용이 새로우면 다시 알리는 횟수를 처음부터 센다. 그대로면 이어서 세어 끝없이 알리지 않는다.
+                if (!same) { values.put("remind_at", 0); values.put("reminds", 0) }
                 db.update("items", values, "id = ?", arrayOf(id.toString()))
                 return id
             }
@@ -168,10 +176,41 @@ object Inbox {
         "state = ? AND snooze_until > 0 AND snooze_until <= ?", arrayOf(WAITING, now.toString())
     )
 
-    /** 다음에 다시 알릴 시각. 없으면 null. */
+    /** 아직 확인하지 않은 알림을 [at]에 다시 알리도록 적어 둔다. 이미 예약했거나 알릴 만큼 알렸으면 그대로 둔다. */
     @Synchronized
-    fun nextSnooze(c: Context): Long? = open(c).rawQuery(
-        "SELECT MIN(snooze_until) FROM items WHERE state = ? AND snooze_until > 0", arrayOf(WAITING)
+    fun armRemind(c: Context, id: Long, at: Long) {
+        open(c).update(
+            "items", ContentValues().apply { put("remind_at", at) },
+            "id = ? AND state = ? AND remind_at = 0 AND reminds = 0", arrayOf(id.toString(), UNREAD)
+        )
+    }
+
+    /** 다시 알릴 때가 된 알림의 횟수를 하나 올리고, 그 수를 준다. [max]번 알린 것은 더 예약하지 않는다. */
+    @Synchronized
+    fun takeReminds(c: Context, now: Long, next: Long, max: Int): Int = open(c).compileStatement(
+        "UPDATE items SET reminds = reminds + 1, remind_at = CASE WHEN reminds + 1 >= $max THEN 0 ELSE $next END " +
+            "WHERE state = '$UNREAD' AND remind_at > 0 AND remind_at <= $now"
+    ).use { it.executeUpdateDelete() }
+
+    /** 볼 수 없을 때(화면이 꺼짐)는 횟수를 쓰지 않고 뒤로 미룬다. */
+    @Synchronized
+    fun delayReminds(c: Context, now: Long, next: Long) {
+        open(c).update(
+            "items", ContentValues().apply { put("remind_at", next) },
+            "remind_at > 0 AND remind_at <= ?", arrayOf(now.toString())
+        )
+    }
+
+    @Synchronized
+    fun clearReminds(c: Context) {
+        open(c).update("items", ContentValues().apply { put("remind_at", 0) }, "remind_at > 0", null)
+    }
+
+    /** 다음에 다시 알릴 시각(미뤄 둔 것과 확인하지 않은 것 가운데 이른 쪽). 없으면 null. */
+    @Synchronized
+    fun nextWake(c: Context): Long? = open(c).rawQuery(
+        "SELECT MIN(t) FROM (SELECT snooze_until AS t FROM items WHERE state = ? AND snooze_until > 0 " +
+            "UNION ALL SELECT remind_at FROM items WHERE state = ? AND remind_at > 0)", arrayOf(WAITING, UNREAD)
     ).use { cur -> if (cur.moveToFirst() && !cur.isNull(0)) cur.getLong(0) else null }
 
     @Synchronized

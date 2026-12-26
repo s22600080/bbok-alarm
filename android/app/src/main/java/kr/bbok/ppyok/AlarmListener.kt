@@ -53,10 +53,14 @@ class AlarmListener : NotificationListenerService() {
         val words = if (secure) "" else text(n, Notification.EXTRA_TEXT)
         val body = if (Classifier.hasCode("$title $words")) "인증번호 알림이라 내용은 저장하지 않았어요" else words
 
-        if (Inbox.upsert(this, pkg, sbn.key, title, body, grade) == Inbox.SNOOZED) return
+        val id = Inbox.upsert(this, pkg, sbn.key, title, body, grade)
+        if (id == Inbox.SNOOZED) return
+        // 지금 방해 금지나 조용한 시간이어도 예약은 해 둔다. 그 시간이 끝난 뒤에 알린다.
+        val important = !secure && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)
+        if (important) Snooze.remind(this, id)
         Snooze.wake(this) // 휴대폰이 알람을 늦췄어도 다른 알림이 온 김에 챙긴다
 
-        if (!secure && !quiet && Prefs.overlayOn(this) && Classifier.canShowCharacter(grade, importance)) {
+        if (important && !quiet) {
             Overlay.onImportant(this)
         } else {
             Overlay.refresh()
