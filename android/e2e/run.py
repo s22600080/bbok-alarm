@@ -249,8 +249,10 @@ def _():
 @check('7일이 지나면 지워진다')
 def _():
     sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); end = time.time() + 15
-    while time.time() < end and not find('아직 받은 알림이 없어요'): time.sleep(.5)
-    left = '' if find('아직 받은 알림이 없어요') else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    # 날짜가 바뀌면 시험기의 다른 앱이 새 알림을 올릴 때가 있다. 방금 온 것은 남아도 되고, 옛것만 없으면 된다
+    clean = lambda x: find('아직 받은 알림이 없어요', x) or (find('^받은 알림$', x) and find('^방금 · ', x) and not find('전 · ', x))
+    while time.time() < end and not clean(ui()): time.sleep(.5)
+    left = '' if clean(ui()) else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
     if left: raise AssertionError('남은 화면: ' + left)
 @check('앱이 멈추거나 꺼지지 않았다')
 def _():
