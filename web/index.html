@@ -19,12 +19,12 @@
     a.card strong { display: block; font-size: 15px; }
     a.card span { display: block; margin-top: 4px; font-size: 12px; color: #6b7066; }
     .note { margin-top: 32px; font-size: 12px; color: #6b7066; }
-    #try { margin-top: 32px; padding: 18px; border-radius: 16px; background: #fff; border: 1px solid #e5e6dd; }
+    #try { position: relative; margin-top: 32px; padding: 18px 18px 112px; border-radius: 16px; background: #fff; border: 1px solid #e5e6dd; }
     #try h2 { margin: 0 0 4px; } #try p { margin: 0 0 12px; font-size: 14px; color: #3f443c; }
-    #try button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border: 1px solid #d9dbcf; border-radius: 99px; background: #fff; color: inherit; cursor: pointer; margin: 0 6px 8px 0; }
+    #try button[data-app] { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border: 1px solid #d9dbcf; border-radius: 99px; background: #fff; color: inherit; cursor: pointer; margin: 0 6px 8px 0; }
     #try button.go { background: #30332f; color: #fff; border-color: #30332f; }
     #inbox { list-style: none; padding: 0; margin: 8px 0 0; } #inbox li { padding: 10px 12px; border-radius: 12px; background: #f7f6f2; margin: 6px 0; }
-    #pop { position: fixed; right: 14px; bottom: 90px; width: 96px; height: 96px; padding: 0; border: 0; background: none; cursor: pointer; animation: pop .35s ease-out; } #pop svg { width: 100%; height: 100%; }
+    #pop { position: absolute; right: 14px; bottom: 10px; width: 96px; height: 96px; padding: 0; border: 0; background: none; cursor: pointer; animation: pop .35s ease-out; } #pop svg { width: 100%; height: 100%; }
     #pop[hidden] { display: none; }
     @keyframes pop { from { transform: translateX(120px) } } @media (prefers-reduced-motion: reduce) { #pop { animation: none } }
   </style>
@@ -41,8 +41,8 @@
       <button type="button" class="go" data-app="배달" data-text="문 앞에 도착했어요" data-up="1">배달 도착</button>
       <button type="button" data-app="쇼핑" data-text="(광고) 오늘만 90% 할인" data-up="">광고</button>
       <ul id="inbox" hidden></ul>
-    </section>
     <button type="button" id="pop" hidden aria-label="뾱알림 캐릭터. 누르면 받은 알림이 열려요"><svg viewBox="-8 -14 136 136" aria-hidden="true"><g><ellipse cx="60" cy="68" rx="42" ry="38" fill="#C6B2E7"/><ellipse cx="42" cy="47" rx="9" ry="5" fill="#ffffff" opacity="0.5" transform="rotate(-25 42 47)"/></g><g><ellipse cx="38" cy="77" rx="7" ry="4.5" fill="#FF8A8A" opacity="0.35"/><ellipse cx="82" cy="77" rx="7" ry="4.5" fill="#FF8A8A" opacity="0.35"/></g><g><circle cx="47" cy="64" r="4.2" fill="#473A51"/><circle cx="73" cy="64" r="4.2" fill="#473A51"/></g><g><path d="M51 76 Q60 86 69 76" fill="none" stroke="#473A51" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" /></g></svg></button>
+    </section>
 
     <h2>무엇을 하나요</h2>
     <ul>
@@ -72,10 +72,10 @@
   <script>
     // 진짜 알림을 읽지 않는 흉내다. 아무것도 저장하거나 보내지 않는다.
     const $ = id => document.getElementById(id), got = [];
-    document.querySelectorAll('#try button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#try button[data-app]').forEach(b => b.onclick = () => {
       if (!b.dataset.up) { $('say').textContent = '광고는 캐릭터가 나오지 않아요. 원래 알림창에만 남아요.'; return; }
-      got.unshift(b.dataset.app + ' · ' + b.dataset.text); $('inbox').hidden = true; $('pop').hidden = true; void $('pop').offsetWidth; $('pop').hidden = false;
-      $('say').textContent = '중요한 알림이라 캐릭터가 튀어나왔어요. 오른쪽 아래 캐릭터를 눌러 보세요.';
+      const line = b.dataset.app + ' · ' + b.dataset.text; if (!got.includes(line)) got.unshift(line); $('inbox').hidden = true; $('pop').hidden = true; void $('pop').offsetWidth; $('pop').hidden = false;
+      $('say').textContent = '중요한 알림이라 캐릭터가 튀어나왔어요. 캐릭터를 눌러 보세요.';
     });
     $('pop').onclick = () => {
       $('pop').hidden = true; $('inbox').hidden = false; $('inbox').replaceChildren(...got.map(t => Object.assign(document.createElement('li'), { textContent: t })));
