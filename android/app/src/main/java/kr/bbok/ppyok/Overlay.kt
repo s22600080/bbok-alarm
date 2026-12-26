@@ -201,8 +201,8 @@ object Overlay {
         val a = app ?: return
         val box = listBox ?: return
         val d = { v: Int -> (v * a.resources.displayMetrics.density).toInt() }
-        val items = Inbox.list(a, 20).filter { it.state != Inbox.DONE && !it.snoozed }
-        val unread = items.count { it.state == Inbox.UNREAD }
+        val items = Inbox.list(a, 20, missedFirst = true).filter { it.state != Inbox.DONE && !it.snoozed }
+        val unread = Inbox.unread(a)
 
         // 보여 줄 알림이 없으면 캐릭터도 거둔다.
         if (items.isEmpty()) {

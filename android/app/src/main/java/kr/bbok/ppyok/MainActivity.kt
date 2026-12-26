@@ -33,6 +33,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        AlarmListener.reconnect(this)
         Snooze.wake(this)
         refresh()
         live = { refresh() }
@@ -106,6 +107,8 @@ class MainActivity : Activity() {
         })
         val quiet = if (Prefs.quietOn(this)) "${Quiet.clock(Prefs.quietStart(this))}~${Quiet.clock(Prefs.quietEnd(this))}" else "꺼짐"
         holder.addView(row("조용한 시간", quiet) { quietDialog() })
+        val every = Snooze.REMIND_CHOICES.firstOrNull { it.second == Prefs.remindEvery(this) } ?: Snooze.REMIND_CHOICES[0]
+        holder.addView(row("놓친 알림 다시 알리기", if (every.second == 0) "꺼짐" else every.first) { remindDialog() })
         if (Settings.canDrawOverlays(this)) holder.addView(row("시험 알림 띄워 보기", "") {
             Prefs.setOverlayOn(this, true)
             Inbox.upsert(this, packageName, "test", "뾱! 이렇게 튀어나와요", "나를 끌어서 옮기거나, 누르면 받은 알림이 열려요", Classifier.B)
@@ -211,7 +214,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(12) }
         }
         fun act(label: String, soft: Boolean, run: () -> Unit) {
-            val b = (if (soft) Ui.softButton(this, label) { run(); refresh() } else Ui.plainButton(this, label) { run(); refresh() })
+            val b = (if (soft) Ui.softButton(this, label) { run(); Overlay.refresh(); refresh() } else Ui.plainButton(this, label) { run(); Overlay.refresh(); refresh() })
             b.background = Ui.round(this, if (soft) Ui.SOFT else Ui.BG, 14)
             b.layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
             actions.addView(b)
@@ -238,6 +241,20 @@ class MainActivity : Activity() {
                 Snooze.set(this, item.id, Snooze.CHOICES[i].second)
                 toast("${Snooze.CHOICES[i].first}에 다시 알려 줄게요")
                 Overlay.refresh()
+                refresh()
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    /** 확인하지 않은 알림을 얼마마다 다시 알릴지 정한다. */
+    private fun remindDialog() {
+        val choices = Snooze.REMIND_CHOICES
+        AlertDialog.Builder(this)
+            .setTitle("확인할 때까지 ${Snooze.MAX_REMINDS}번 다시 알려요")
+            .setSingleChoiceItems(choices.map { it.first }.toTypedArray(), choices.indexOfFirst { it.second == Prefs.remindEvery(this) }) { box, i ->
+                Snooze.setRemindEvery(this, choices[i].second)
+                box.dismiss()
                 refresh()
             }
             .setNegativeButton("취소", null)
@@ -278,6 +295,7 @@ class MainActivity : Activity() {
                     Inbox.deleteByPkg(this, item.pkg)
                     toast("이 앱의 알림은 내용을 저장하지 않아요")
                 }
+                Overlay.refresh()
                 refresh()
             }
             .setNegativeButton("취소", null)

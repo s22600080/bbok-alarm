@@ -57,6 +57,13 @@ object Prefs {
         sp(c).edit().putBoolean("quiet_on", on).putInt("quiet_start", start).putInt("quiet_end", end).apply()
     }
 
+    /** 놓친 알림을 몇 분마다 다시 알릴지. 0이면 다시 알리지 않는다. */
+    fun remindEvery(c: Context): Int = sp(c).getInt("remind_every", 30)
+
+    fun setRemindEvery(c: Context, minutes: Int) {
+        sp(c).edit().putInt("remind_every", minutes).apply()
+    }
+
     fun tone(c: Context): Tone? = Tone.from(sp(c).getString("tone", null))
 
     fun setTone(c: Context, tone: Tone?) {

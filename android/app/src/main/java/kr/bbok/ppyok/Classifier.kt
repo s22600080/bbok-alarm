@@ -35,7 +35,7 @@ object Classifier {
         }
     }
 
-    private val CODE = Regex("인증\\s?(번호|코드)|보안\\s?코드|일회용|verification code|security code|\\bOTP\\b", RegexOption.IGNORE_CASE)
+    private val CODE = Regex("인증\\s?(번호|코드)|보안\\s?코드|일회용|verification code|security code|(?<![a-z])OTP(?![a-z])", RegexOption.IGNORE_CASE)
 
     /** 인증번호처럼 남에게 보이면 안 되는 글. 내용을 저장하지 않는다. */
     fun hasCode(text: String): Boolean = CODE.containsMatchIn(text)

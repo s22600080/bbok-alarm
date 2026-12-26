@@ -177,9 +177,31 @@ def _():
     if not bubble(10): raise AssertionError('다시 안 나왔다')
     shot('19e-again'); start(); top(); wait('미확인', 10); tap('^나중에$'); wait('언제 다시 알려 줄까요'); shot('19f-when'); tap('^1시간 뒤$'); wait('시간 뒤 다시', 10)
     return late
+@check('확인하지 않은 알림은 시간이 지나면 저절로 다시 나온다')
+def _():
+    start(); scroll_to('놓친 알림 다시 알리기'); wait('^30분마다$'); shot('19f2-remind')
+    sh('input keyevent HOME'); sms('Missed ping', '5556666'); n = bubble(15)
+    if not n: raise AssertionError('안 나왔다')
+    sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
+    if bubble(): raise AssertionError('안 숨었다')
+    sh('input keyevent WAKEUP'); clock(int(sh('date +%s')) + 31 * 60)
+    late = '' if bubble(60) else '시험기의 알람이 늦어 직접 울림'
+    if late: sh(f'am broadcast -n {PKG}/.SnoozeReceiver')
+    if not bubble(10): raise AssertionError('다시 안 나왔다')
+    shot('19f3-remind-again')
+    for i in range(5): sh(f"su shell cmd notification post -t Ad{i} ad{i} Buy_now_{i}") # 그새 광고가 쌓여도 놓친 글이 목록 맨 위에 있다
+    time.sleep(3); n = bubble(5); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('19f4-missed-first')
+    if not find('Missed ping', windows()): raise AssertionError('다시 알린 글이 목록에 없다')
+    press('^닫기$'); return late
+@check('화면이 꺼진 사이 때가 지나면 켤 때 알린다')
+def _():
+    sh('input keyevent SLEEP'); time.sleep(2); clock(int(sh('date +%s')) + 31 * 60); sh(f'am broadcast -n {PKG}/.SnoozeReceiver'); time.sleep(2)
+    sh('input keyevent WAKEUP'); time.sleep(1); sh('wm dismiss-keyguard'); time.sleep(1); sh('input keyevent HOME')
+    if not bubble(15): raise AssertionError('켰는데 안 나왔다')
+    n = bubble(); sh(f'input swipe {n[1][0]} {n[1][1]} {n[1][0]} {n[1][1]} 1200'); time.sleep(1.5)
 @check('조용한 시간에는 모아 두기만 한다')
 def _():
-    n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
+    start(); n = scroll_to('^조용한 시간$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.2); shot('19g-quiet'); tap('^켜기$'); wait('23:00~7:30'); t = int(sh('date +%s')); local = (t + 9 * 3600) % 86400
     night = t + (int(23.5 * 3600) - local) % 86400; clock(night); sh('input keyevent HOME'); n = bubble()
     if n: raise AssertionError('밤인데 미룬 알림이 나왔다')
     sms('Late night', '5553333'); hit = bubble(4); start(); top(); wait('Late night', 10)
@@ -227,8 +249,10 @@ def _():
 @check('7일이 지나면 지워진다')
 def _():
     sh('settings put global auto_time 0'); now = int(sh('date +%s')); sh(f'am force-stop {PKG}'); sh(f'cmd alarm set-time {(now + 8 * 86400) * 1000}'); time.sleep(2); start(); top(); end = time.time() + 15
-    while time.time() < end and not find('아직 받은 알림이 없어요'): time.sleep(.5)
-    left = '' if find('아직 받은 알림이 없어요') else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
+    # 날짜가 바뀌면 시험기의 다른 앱이 새 알림을 올릴 때가 있다. 방금 온 것은 남아도 되고, 옛것만 없으면 된다
+    clean = lambda x: find('아직 받은 알림이 없어요', x) or (find('^받은 알림$', x) and find('^방금 · ', x) and not find('전 · ', x))
+    while time.time() < end and not clean(ui()): time.sleep(.5)
+    left = '' if clean(ui()) else ' / '.join(filter(None, (n[0].get('text', '') for n in nodes(ui()))))[:600]; shot('26-expired'); sh(f'cmd alarm set-time {(now + 60) * 1000}')
     if left: raise AssertionError('남은 화면: ' + left)
 @check('앱이 멈추거나 꺼지지 않았다')
 def _():
