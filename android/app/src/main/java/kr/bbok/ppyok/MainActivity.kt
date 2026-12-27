@@ -11,6 +11,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
+import android.widget.TextClock
+import android.graphics.Typeface
 import androidx.core.app.NotificationManagerCompat
 
 /** 홈: 놓친 알림, 필요한 설정 한 가지, 받은 알림, 내 캐릭터, 설정. */
@@ -51,6 +53,16 @@ class MainActivity : Activity() {
 
         // 제목
         holder.addView(Ui.text(this, null, "뾱알림", 20f, Ui.PRIMARY_DARK, true).apply { setPadding(d(4), d(8), 0, d(4)) })
+
+        holder.addView(TextClock(this).apply {
+            format12Hour = "HH:mm"; format24Hour = "HH:mm"
+            textSize = 44f; typeface = Typeface.MONOSPACE
+            setTextColor(0xFFE7FF6E.toInt())
+            gravity = Gravity.CENTER
+            background = Ui.craft(this@MainActivity, 0xFF211D25.toInt())
+            setPadding(d(12), d(8), d(16), d(12))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
+        })
 
         // 캐릭터와 놓친 알림 수
         holder.addView(CharacterView(this, Prefs.style(this)).apply {
@@ -148,7 +160,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = d(60)
             setPadding(d(16), d(10), d(16), d(10))
-            background = Ui.round(this@MainActivity, Ui.CARD, 18)
+            background = Ui.craft(this@MainActivity, Ui.CARD)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(8) }
             setOnClickListener { onClick() }
         }
@@ -160,9 +172,9 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         Ui.text(this, col, title, 16f, bold = true)
-        if (sub.isNotEmpty() && thumb) Ui.text(this, col, sub, 13f, Ui.MUTED)
+        if (sub.isNotEmpty()) Ui.text(this, col, sub, 13f, Ui.MUTED)
         r.addView(col)
-        if (sub.isNotEmpty() && !thumb) r.addView(Ui.text(this, null, sub, 14f, Ui.MUTED).apply { setPadding(d(8), 0, 0, 0) })
+        if (title == "캐릭터 표시") r.addView(Ui.toggleIndicator(this, Prefs.overlayOn(this)))
         r.addView(Ui.text(this, null, "›", 22f, Ui.MUTED).apply { setPadding(d(10), 0, 0, 0) })
         return r
     }
@@ -186,7 +198,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(d(20), d(18), d(20), d(18))
-            background = Ui.round(this@MainActivity, Ui.SOFT, 24)
+            background = Ui.craft(this@MainActivity, Ui.SOFT)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(20) }
         }
         Ui.text(this, card, title, 17f, Ui.INK, true)
@@ -199,13 +211,13 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(d(16), d(14), d(16), d(14))
-            background = Ui.round(this@MainActivity, Ui.CARD, 22)
+            background = Ui.craft(this@MainActivity, Ui.CARD)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(10) }
         }
         val count = if (item.count > 1) " · ${item.count}건" else ""
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val head = LinearLayout(this).apply { orientation = if (resources.configuration.fontScale > 1.2f) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(Ui.text(this, null, "${Classifier.label(this, item.pkg)} · ${gradeLabel(item.grade)}$count", 13f, Ui.MUTED).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = if (resources.configuration.fontScale > 1.2f) LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) else LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         head.addView(Ui.text(this, null, "${ago(item.posted)} · ${if (item.snoozed) again(item.snoozeUntil) else stateLabel(item.state)}", 13f, if (item.state == Inbox.UNREAD) Ui.PRIMARY_DARK else Ui.MUTED, item.state == Inbox.UNREAD))
         card.addView(head)
@@ -217,8 +229,9 @@ class MainActivity : Activity() {
         }
         fun act(label: String, soft: Boolean, run: () -> Unit) {
             val b = (if (soft) Ui.softButton(this, label) { run(); Overlay.refresh(); refresh() } else Ui.plainButton(this, label) { run(); Overlay.refresh(); refresh() })
-            b.background = Ui.round(this, if (soft) Ui.SOFT else Ui.BG, 14)
-            b.layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
+            b.background = Ui.craft(this, if (soft) Ui.SOFT else Ui.BG)
+            b.textSize = if (resources.configuration.fontScale > 1.2f) 12f else 14f
+            b.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = d(8) }
             actions.addView(b)
         }
         act("열기", true) { Inbox.setState(this, item.id, Inbox.READ); if (!Opener.open(this, item)) toast("이 앱은 여기서 열 수 없어요") }

@@ -57,7 +57,7 @@ class OnboardingActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(d(18), d(14), d(18), d(14))
-            background = Ui.round(this@OnboardingActivity, Ui.CARD, 20)
+            background = Ui.craft(this@OnboardingActivity, Ui.CARD)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(10) }
         }
         Ui.text(this, card, title, 16f, Ui.INK, true)
