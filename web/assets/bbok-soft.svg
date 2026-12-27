@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400" fill="none">
+  <defs>
+    <radialGradient id="body" cx="0" cy="0" r="1" gradientTransform="translate(145 124) rotate(53) scale(255 274)" gradientUnits="userSpaceOnUse"><stop stop-color="#F0E6FF"/><stop offset=".42" stop-color="#CEBAEF"/><stop offset=".78" stop-color="#B39BD9"/><stop offset="1" stop-color="#9479C3"/></radialGradient>
+    <radialGradient id="blush"><stop stop-color="#F29DAC" stop-opacity=".9"/><stop offset="1" stop-color="#F29DAC" stop-opacity="0"/></radialGradient>
+    <radialGradient id="eye" cx=".3" cy=".2" r=".9"><stop stop-color="#65516F"/><stop offset="1" stop-color="#33253F"/></radialGradient>
+    <radialGradient id="antenna" cx=".3" cy=".2" r=".8"><stop stop-color="#E8DCFB"/><stop offset="1" stop-color="#A98CD0"/></radialGradient>
+    <linearGradient id="shine" x1="128" y1="111" x2="176" y2="159" gradientUnits="userSpaceOnUse"><stop stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+    <filter id="shadow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+  <ellipse cx="210" cy="354" rx="108" ry="15" fill="#766092" opacity=".18" filter="url(#shadow)"/>
+  <circle cx="208" cy="60" r="19" fill="url(#antenna)"/>
+  <ellipse cx="210" cy="218" rx="151" ry="130" fill="url(#body)"/>
+  <ellipse cx="142" cy="144" rx="30" ry="14" transform="rotate(-30 142 144)" fill="url(#shine)"/>
+  <ellipse cx="118" cy="246" rx="28" ry="20" fill="url(#blush)"/>
+  <ellipse cx="301" cy="246" rx="28" ry="20" fill="url(#blush)"/>
+  <ellipse cx="164" cy="216" rx="13" ry="15" fill="url(#eye)"/>
+  <ellipse cx="254" cy="216" rx="13" ry="15" fill="url(#eye)"/>
+  <ellipse cx="160" cy="211" rx="4" ry="4.5" fill="white" opacity=".9"/>
+  <ellipse cx="250" cy="211" rx="4" ry="4.5" fill="white" opacity=".9"/>
+  <path d="M191 247 Q210 270 229 247" stroke="#4F385F" stroke-width="8" stroke-linecap="round"/>
+</svg>

@@ -43,6 +43,10 @@
 
 `web/index.html`은 외부 CDN 없이 열립니다. 다만 `/privacy.html`, `/mockups/` 링크는 절대 경로라 로컬에서는 깨집니다. 전체 링크는 https://bbok-alarm.vercel.app 에서 확인합니다. `web/mockups/`의 시안 HTML은 CDN의 React, Tailwind, Lucide를 불러오므로 인터넷 연결이 필요합니다.
 
+소개·개인정보·캐릭터 꾸미기·화면 갤러리·시안 모음은 외부 폰트나 스크립트를 추가하지 않고 로컬 에셋만 사용합니다. 링크까지 함께 확인하려면 저장소 루트에서 `python3 -m http.server 8000 --directory web`을 실행한 뒤 `http://localhost:8000`을 엽니다. 옛 상호작용 시안 HTML과 Android 코드는 디자인 개편 대상에서 제외했습니다.
+
+웹 회귀 검증은 `python3 -m unittest discover -s tests -v`로 실행합니다. 개인정보 원문과 표, 기존 DOM 계약, 로컬 링크와 출시 전 안내를 검사합니다. 실제 Chromium 검증도 하려면 `python3 -m pip install playwright==1.58.0`, `python3 -m playwright install chromium`을 실행한 뒤 `BBOK_BROWSER_TESTS=1 python3 -m unittest discover -s tests -v`를 사용합니다. 기존 Chromium을 쓰려면 `BBOK_CHROMIUM=/실행파일/경로`를 함께 지정합니다. 브라우저 검증은 320~1440px의 6개 폭, 키보드 조작, 알림 분류·중복 제거, 캐릭터 저장·되돌리기와 외부 요청 없이 동작하는지 확인합니다.
+
 ## 주의
 
 - 웹 시안은 모의 실행입니다. 실제 권한 요청, 알림 수집, 다른 앱 위 표시, 금융·보안 앱 충돌은 Android 실기기에서만 검증할 수 있습니다.

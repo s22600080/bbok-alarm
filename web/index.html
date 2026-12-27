@@ -1,96 +1,538 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>뾱알림</title>
-  <meta name="description" content="뾱알림은 놓친 알림을 방해되지 않는 순간에 다시 알려 주는 보조 레이어입니다. 웹 시안, Android 스파이크, 설계 문서를 함께 공개합니다.">
-  <style>
-    body { margin: 0; min-height: 100vh; background: #f7f6f2; color: #30332f; font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif; line-height: 1.7; }
-    main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
-    h1 { font-size: 30px; letter-spacing: -.04em; margin: 0 0 8px; }
-    .lead { font-size: 16px; color: #3f443c; margin: 0 0 28px; }
-    h2 { font-size: 17px; margin: 32px 0 8px; }
-    ul { padding-left: 20px; margin: 0; color: #3f443c; font-size: 14px; }
-    li { margin: 4px 0; }
-    .links { margin-top: 32px; display: grid; gap: 10px; }
-    a.card { display: block; padding: 16px 18px; border: 1px solid #e5e6dd; border-radius: 14px; background: #fff; color: #30332f; text-decoration: none; }
-    a.card:hover { background: #edf0e6; }
-    a.card strong { display: block; font-size: 15px; }
-    a.card span { display: block; margin-top: 4px; font-size: 12px; color: #6b7066; }
-    .note { margin-top: 32px; font-size: 12px; color: #6b7066; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid #e5e6dd; } th { width: 38%; font-weight: 600; }
-    #try { position: relative; overflow: hidden; margin-top: 32px; padding: 18px 18px 112px; border-radius: 16px; background: #fff; border: 1px solid #e5e6dd; }
-    #try h2 { margin: 0 0 4px; } #try p { margin: 0 0 12px; font-size: 14px; color: #3f443c; }
-    #try button[data-app] { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border: 1px solid #d9dbcf; border-radius: 99px; background: #fff; color: inherit; cursor: pointer; margin: 0 6px 8px 0; }
-    #try button.go { background: #30332f; color: #fff; border-color: #30332f; }
-    #inbox { list-style: none; padding: 0; margin: 8px 0 0; } #inbox li { padding: 10px 12px; border-radius: 12px; background: #f7f6f2; margin: 6px 0; }
-    #pop { position: absolute; right: 14px; bottom: 10px; width: 96px; height: 96px; padding: 0; border: 0; background: none; cursor: pointer; animation: pop .35s ease-out; } #pop svg { width: 100%; height: 100%; }
-    #pop[hidden] { display: none; }
-    @keyframes pop { from { transform: translateX(120px) } } @media (prefers-reduced-motion: reduce) { #pop { animation: none } }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>뾱알림</h1>
-    <p class="lead">놓친 알림을, 방해되지 않는 순간에, 한곳에서 다시 알려주는 Android 앱입니다.</p>
-
-    <section id="try">
-      <h2>여기서 눌러 보기</h2>
-      <p id="say" role="status">알림을 하나 골라 보세요. 폰에서 어떻게 되는지 흉내 내요.</p>
-      <button type="button" class="go" data-app="문자" data-text="엄마: 병원 예약 3시로 바뀌었어" data-up="1">가족 문자</button>
-      <button type="button" class="go" data-app="배달" data-text="문 앞에 도착했어요" data-up="1">배달 도착</button>
-      <button type="button" data-app="쇼핑" data-text="(광고) 오늘만 90% 할인" data-up="">광고</button>
-      <ul id="inbox" hidden></ul>
-    <button type="button" id="pop" hidden aria-label="뾱알림 캐릭터. 누르면 받은 알림이 열려요"><svg viewBox="-8 -14 136 136" aria-hidden="true"><g><ellipse cx="60" cy="68" rx="42" ry="38" fill="#C6B2E7"/><ellipse cx="42" cy="47" rx="9" ry="5" fill="#ffffff" opacity="0.5" transform="rotate(-25 42 47)"/></g><g><ellipse cx="38" cy="77" rx="7" ry="4.5" fill="#FF8A8A" opacity="0.35"/><ellipse cx="82" cy="77" rx="7" ry="4.5" fill="#FF8A8A" opacity="0.35"/></g><g><circle cx="47" cy="64" r="4.2" fill="#473A51"/><circle cx="73" cy="64" r="4.2" fill="#473A51"/></g><g><path d="M51 76 Q60 86 69 76" fill="none" stroke="#473A51" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" /></g></svg></button>
-    </section>
-
-    <h2>내 정보는 이렇게 다뤄요</h2>
-    <table>
-      <tr><th scope="row">읽는 것</th><td>알림의 앱 이름, 제목, 내용, 도착 시각</td></tr>
-      <tr><th scope="row">암호화해서 두는 것</th><td>제목과 내용. 최대 7일 뒤 지워요</td></tr>
-      <tr><th scope="row">암호화하지 않는 것</th><td>앱 이름, 중요도, 도착 시각</td></tr>
-      <tr><th scope="row">아예 저장하지 않는 것</th><td>금융·보안 앱의 내용, 인증번호</td></tr>
-      <tr><th scope="row">밖으로 보내는 것</th><td>없어요. 인터넷 권한이 없어요</td></tr>
-      <tr><th scope="row">켜야 하는 권한</th><td>알림 접근(알림을 읽으려고), 다른 앱 위에 표시(캐릭터를 띄우려고)</td></tr>
-    </table>
-
-    <h2>무엇을 하나요</h2>
-    <ul>
-      <li>중요한 알림을 골라 인박스에 모아 둡니다.</li>
-      <li>긴급하거나 중요한 알림이 오면 캐릭터가 다른 앱 위에 나타나 알려 줍니다. 캐릭터를 누르면 받은 알림 목록이 열립니다.</li>
-      <li>캐릭터는 준비된 캐릭터를 고르거나, 파츠를 골라 직접 꾸밀 수 있습니다.</li>
-      <li>알림은 이 기기 안에서 암호화해 최대 7일 보관합니다. 앱이 인터넷을 쓰지 않아 밖으로 나가지 않습니다.</li>
-      <li>원래 앱의 알림은 그대로 두고, 금융·보안 앱의 알림은 내용을 저장하지 않습니다.</li>
-    </ul>
-
-    <h2>상태</h2>
-    <ul>
-      <li>Android 앱을 개발 중입니다. 아직 Google Play에 공개되지 않았습니다.</li>
-      <li>실기기 검증 전이며, 동작을 보장하지 않습니다.</li>
-    </ul>
-
-    <div class="links">
-      <a class="card" href="/character/"><strong>캐릭터 꾸미기</strong><span>웹에서 꾸미고 앱으로 보내기</span></a>
-      <a class="card" href="/privacy.html"><strong>개인정보처리방침</strong><span>알림 저장, 외부 전송, 권한 사용 목적</span></a>
-      <a class="card" href="/ui/"><strong>앱 화면 미리 보기</strong><span>홈, 다른 앱 위의 캐릭터, 직접 꾸미기</span></a>
-      <a class="card" href="https://github.com/s22600080/bbok-alarm"><strong>소스 코드 (GitHub)</strong><span>android/ 제품 앱, spike-android/ 검증 앱</span></a>
-    </div>
-
-    <p class="note">문의는 GitHub 이슈로 남겨 주세요.</p>
-  </main>
-  <script>
-    // 진짜 알림을 읽지 않는 흉내다. 아무것도 저장하거나 보내지 않는다.
-    const $ = id => document.getElementById(id), got = [];
-    document.querySelectorAll('#try button[data-app]').forEach(b => b.onclick = () => {
-      if (!b.dataset.up) { $('say').textContent = '광고는 캐릭터가 나오지 않아요. 원래 알림창에만 남아요.'; return; }
-      const line = b.dataset.app + ' · ' + b.dataset.text; if (!got.includes(line)) got.unshift(line); $('inbox').hidden = true; $('pop').hidden = true; void $('pop').offsetWidth; $('pop').hidden = false;
-      $('say').textContent = '중요한 알림이라 캐릭터가 튀어나왔어요. 캐릭터를 눌러 보세요.';
-    });
-    $('pop').onclick = () => {
-      $('pop').hidden = true; $('inbox').hidden = false; $('inbox').replaceChildren(...got.map(t => Object.assign(document.createElement('li'), { textContent: t })));
-      $('say').textContent = '놓친 알림이 여기 모여 있어요.'; $('try').scrollIntoView({ block: 'nearest' });
-    };
-  </script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7faff" />
+    <title>뾱알림 — 놓친 알림도, 다정하게 뾱.</title>
+    <meta
+      name="description"
+      content="놓친 알림을 방해되지 않는 순간에 다시 알려 주는 Android 앱, 뾱알림. 나만의 캐릭터를 꾸미고 알림을 직접 체험해 보세요."
+    />
+    <link rel="icon" href="assets/bbok-soft.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="뾱알림 홈"
+          ><img
+            src="assets/bbok-soft.svg"
+            width="44"
+            height="44"
+            alt=""
+          />뾱알림</a
+        >
+        <nav class="site-nav" aria-label="주 메뉴">
+          <a class="desktop-nav" href="/#features">뾱알림 소개</a
+          ><a href="/character/">캐릭터 꾸미기</a
+          ><a class="desktop-nav" href="/ui/">화면 시안</a
+          ><a class="nav-cta" href="/#download"
+            >앱 소식 보기 <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main-content">
+      <section class="wrap hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="dot" aria-hidden="true"></span> A LITTLE HELLO, A
+            GENTLE REMINDER
+          </p>
+          <span class="pill">Android · 출시 준비 중</span>
+          <h1 id="hero-heading">놓친 알림도,<br /><span>다정하게 뾱.</span></h1>
+          <p class="lead">
+            바쁜 순간, 지나친 알림이 있나요?<br />방해되지 않는 순간에 뾱이가
+            찾아와<br />중요한 소식을 한곳에서 다시 알려줘요.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#try"
+              >뾱이 만나보기
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" /></svg></a
+            ><a class="button" href="/character/"
+              >내 캐릭터 꾸미기
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2c0 7-3 10-10 10 7 0 10 3 10 10 0-7 3-10 10-10-7 0-10-3-10-10Z"
+                /></svg
+            ></a>
+          </div>
+          <p class="hero-note">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="2" width="12" height="20" rx="3" />
+              <path d="M10 5h4m-3 14h2" />
+            </svg>
+            Android 앱 개발 중 · 실제 휴대폰 검증 전
+          </p>
+        </div>
+        <div
+          class="hero-stage"
+          role="img"
+          aria-label="말랑한 보라색 뾱이 캐릭터와 놓친 알림을 모아 보는 앱 홈 화면 시안"
+        >
+          <div class="stage-orbit" aria-hidden="true"></div>
+          <span class="mini-orb" aria-hidden="true"></span
+          ><span class="sparkle"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2c0 7-3 10-10 10 7 0 10 3 10 10 0-7 3-10 10-10-7 0-10-3-10-10Z"
+              /></svg
+          ></span>
+          <div class="stage-note">
+            <small
+              ><span class="notice-dot"></span> 중요한 알림이 도착했어요</small
+            ><strong>뾱! 제가 챙겨뒀어요.</strong>
+          </div>
+          <div class="stage-phone">
+            <img
+              src="ui/main.webp"
+              alt=""
+              width="292"
+              height="633"
+              fetchpriority="high"
+            />
+          </div>
+          <img
+            class="hero-mascot"
+            src="assets/bbok-soft.svg"
+            width="420"
+            height="400"
+            alt=""
+          />
+          <span class="float-label">안녕, 나는 뾱이예요!</span
+          ><span class="stage-caption"
+            >캐릭터 연출 및 앱 화면은 디자인 시안입니다.</span
+          >
+        </div>
+      </section>
+      <div class="wrap trust-strip" aria-label="뾱알림의 원칙">
+        <span
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="3" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+          </svg>
+          알림은 내 기기 안에만</span
+        ><span
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+          인터넷 권한 없이</span
+        ><span
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+          원래 알림은 그대로</span
+        >
+      </div>
+      <section
+        class="wrap section"
+        id="features"
+        aria-labelledby="feature-heading"
+      >
+        <div class="section-title">
+          <div>
+            <p class="section-kicker">SMALL FRIEND, THOUGHTFUL DETAILS</p>
+            <h2 id="feature-heading">작은 친구가 챙기는, 중요한 일상.</h2>
+          </div>
+          <p>
+            더 크게 울리는 대신, 더 다정하게.<br />나만의 방식으로 알림을 다시
+            만나요.
+          </p>
+        </div>
+        <div class="bento">
+          <article class="feature peach">
+            <div class="icon-tile">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h14l3 11v5H2v-5L5 4Z" />
+                <path d="M2 15h6l2 3h4l2-3h6M7 8h10M7 11h7" />
+              </svg>
+            </div>
+            <h3>흩어진 소식을 한곳에</h3>
+            <p>
+              중요한 알림을 골라 인박스에 모아 둬요. 캐릭터를 누르면 놓친 소식을
+              볼 수 있어요.
+            </p>
+            <div class="micro-row"><i></i> 가족 문자 <b>중요</b></div>
+            <div class="micro-row"><i></i> 배달 도착 <b>중요</b></div>
+          </article>
+          <article class="feature mint">
+            <div class="icon-tile">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+            </div>
+            <h3>내 소식은, 내 기기에</h3>
+            <p>
+              제목과 내용은 암호화해 최대 7일 보관해요. 금융·보안 앱의 내용은
+              저장하지 않아요.
+            </p>
+            <div class="privacy-mini">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="3" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+              </svg>
+              서버 전송도, 회원 가입도 없어요
+            </div>
+          </article>
+          <article class="feature lilac">
+            <div class="icon-tile">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2c0 7-3 10-10 10 7 0 10 3 10 10 0-7 3-10 10-10-7 0-10-3-10-10Z"
+                />
+              </svg>
+            </div>
+            <h3>취향을 닮은 나의 뾱이</h3>
+            <p>
+              준비된 친구를 고르거나 모양, 표정, 색을 조합해 직접 꾸밀 수
+              있어요.
+            </p>
+            <div class="character-mini">
+              <img src="assets/bbok-soft.svg" width="86" height="82" alt="" /><a
+                class="text-link"
+                href="/character/"
+                >꾸미러 가기
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" /></svg></a
+              ><i class="color-dot" aria-hidden="true"></i
+              ><i class="color-dot" aria-hidden="true"></i
+              ><i class="color-dot" aria-hidden="true"></i>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="wrap section demo-section" aria-labelledby="demo-heading">
+        <div class="demo-copy">
+          <p class="section-kicker">SAY HELLO TO BBOK</p>
+          <h2 id="demo-heading">알림이 오면,<br />이렇게 뾱!</h2>
+          <p class="lead">
+            중요한 소식에는 뾱이가 나타나요.<br />광고에는 조용히. 원래 앱의
+            알림은 그대로.<br />오른쪽 체험에서 차이를 확인해 보세요.
+          </p>
+          <ol class="steps">
+            <li><b>01</b> 알림 고르기</li>
+            <li><b>02</b> 나타난 뾱이 누르기</li>
+            <li><b>03</b> 모아 둔 알림 확인</li>
+          </ol>
+        </div>
+        <section id="try" aria-label="가상 알림 체험">
+          <div class="demo-topbar">
+            <span class="window-dots" aria-hidden="true"
+              ><i></i><i></i><i></i></span
+            ><span>BBOK PLAYGROUND</span
+            ><span class="pill mint">모의 체험</span>
+          </div>
+          <h2>어떤 알림을 보내볼까요?</h2>
+          <p id="say" role="status">
+            알림을 하나 골라 보세요. 폰에서 어떻게 되는지 흉내 내요.
+          </p>
+          <button
+            type="button"
+            class="go"
+            data-app="문자"
+            data-text="엄마: 병원 예약 3시로 바뀌었어"
+            data-up="1"
+          >
+            가족 문자
+          </button>
+          <button
+            type="button"
+            class="go"
+            data-app="배달"
+            data-text="문 앞에 도착했어요"
+            data-up="1"
+          >
+            배달 도착
+          </button>
+          <button
+            type="button"
+            data-app="쇼핑"
+            data-text="(광고) 오늘만 90% 할인"
+            data-up=""
+          >
+            광고
+          </button>
+          <div class="demo-empty">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 4h14l3 11v5H2v-5L5 4Z" />
+              <path d="M2 15h6l2 3h4l2-3h6M7 8h10M7 11h7" />
+            </svg>
+            <p>아직 받은 알림이 없어요</p>
+            <small>위에서 가상의 알림을 골라 시작해 보세요.</small>
+          </div>
+          <ul
+            id="inbox"
+            aria-label="체험에서 받은 알림"
+            aria-live="polite"
+            hidden
+          ></ul>
+          <button
+            type="button"
+            id="pop"
+            hidden
+            aria-label="뾱알림 캐릭터. 누르면 받은 알림이 열려요"
+          >
+            <svg viewBox="-8 -14 136 136" aria-hidden="true">
+              <g>
+                <ellipse cx="60" cy="68" rx="42" ry="38" fill="#C6B2E7" />
+                <ellipse
+                  cx="42"
+                  cy="47"
+                  rx="9"
+                  ry="5"
+                  fill="#ffffff"
+                  opacity="0.5"
+                  transform="rotate(-25 42 47)"
+                />
+              </g>
+              <g>
+                <ellipse
+                  cx="38"
+                  cy="77"
+                  rx="7"
+                  ry="4.5"
+                  fill="#FF8A8A"
+                  opacity="0.35"
+                />
+                <ellipse
+                  cx="82"
+                  cy="77"
+                  rx="7"
+                  ry="4.5"
+                  fill="#FF8A8A"
+                  opacity="0.35"
+                />
+              </g>
+              <g>
+                <circle cx="47" cy="64" r="4.2" fill="#473A51" />
+                <circle cx="73" cy="64" r="4.2" fill="#473A51" />
+              </g>
+              <g>
+                <path
+                  d="M51 76 Q60 86 69 76"
+                  fill="none"
+                  stroke="#473A51"
+                  stroke-width="3.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </g>
+            </svg>
+          </button>
+          <p class="demo-foot">
+            실제 알림을 읽거나 저장하지 않아요.<br />이 화면을 벗어나면 체험
+            내용은 사라져요.
+          </p>
+        </section>
+      </section>
+      <section
+        class="section privacy-section"
+        aria-labelledby="privacy-heading"
+      >
+        <div class="wrap privacy-grid">
+          <div>
+            <div class="icon-tile">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+            </div>
+            <p class="section-kicker">YOUR NOTIFICATIONS, YOUR DEVICE</p>
+            <h2 id="privacy-heading">귀여움 뒤에는,<br />분명한 약속.</h2>
+            <p class="lead">
+              무엇을 읽고, 무엇을 남기는지.<br />내 정보가 어떻게 다뤄지는지
+              먼저 확인하세요.
+            </p>
+            <a class="text-link" href="/privacy.html"
+              >개인정보처리방침 전문
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+            ></a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption>
+                알림 데이터 처리 한눈에 보기 · Android 앱 기준
+              </caption>
+              <tr>
+                <th scope="row">읽는 것</th>
+                <td>알림의 앱 이름, 제목, 내용, 도착 시각</td>
+              </tr>
+              <tr>
+                <th scope="row">암호화해서 두는 것</th>
+                <td>제목과 내용. 최대 7일 뒤 지워요</td>
+              </tr>
+              <tr>
+                <th scope="row">암호화하지 않는 것</th>
+                <td>앱 이름, 중요도, 도착 시각</td>
+              </tr>
+              <tr>
+                <th scope="row">아예 저장하지 않는 것</th>
+                <td>금융·보안 앱의 내용, 인증번호</td>
+              </tr>
+              <tr>
+                <th scope="row">밖으로 보내는 것</th>
+                <td>없어요. 인터넷 권한이 없어요</td>
+              </tr>
+              <tr>
+                <th scope="row">켜야 하는 권한</th>
+                <td>
+                  알림 접근(알림을 읽으려고), 다른 앱 위에 표시(캐릭터를
+                  띄우려고)
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </section>
+      <section class="wrap section" aria-labelledby="screens-heading">
+        <div class="section-title">
+          <div>
+            <p class="section-kicker">A PEEK INSIDE</p>
+            <h2 id="screens-heading">뾱이와 함께하는 화면들</h2>
+          </div>
+          <a class="text-link" href="/ui/"
+            >앱 화면 모두 보기
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+          ></a>
+        </div>
+        <div class="screen-grid">
+          <a class="screen-card" href="/ui/"
+            ><strong>한눈에 보는 내 소식</strong>
+            <p>놓친 알림과 최근 알림을 함께</p>
+            <div class="screen-window">
+              <img
+                src="ui/main.webp"
+                width="292"
+                height="633"
+                loading="lazy"
+                alt="뾱알림 홈 화면 시안"
+              /></div></a
+          ><a class="screen-card" href="/ui/"
+            ><strong>필요한 순간에, 빼꼼</strong>
+            <p>다른 앱 위에 나타나는 작은 친구</p>
+            <div class="screen-window">
+              <img
+                src="ui/overlay.webp"
+                width="292"
+                height="633"
+                loading="lazy"
+                alt="다른 앱 위의 뾱이 시안"
+              /></div></a
+          ><a class="screen-card" href="/character/"
+            ><strong>세상에 하나뿐인 뾱이</strong>
+            <p>내 마음대로 고르는 모양과 표정</p>
+            <div class="screen-window">
+              <img
+                src="ui/editor.webp"
+                width="292"
+                height="633"
+                loading="lazy"
+                alt="캐릭터 직접 꾸미기 화면 시안"
+              /></div
+          ></a>
+        </div>
+      </section>
+      <section
+        class="wrap download"
+        id="download"
+        aria-labelledby="download-heading"
+      >
+        <div>
+          <span class="pill">지금은 차근차근 준비 중</span>
+          <h2 id="download-heading">곧, 당신의 화면에서 만나요.</h2>
+          <p>
+            Android 앱을 개발 중입니다. 아직 Google Play에 공개되지 않았습니다.
+          </p>
+          <p class="status-note">
+            실기기 검증 전이며, 동작을 보장하지 않습니다.
+          </p>
+        </div>
+        <div class="download-actions">
+          <button
+            class="download-button"
+            type="button"
+            disabled
+            aria-describedby="download-status"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9ZM4 10a8 8 0 0 1 16 0M7 3 5 1m12 2 2-2M8 6v1m8-1v1M1 11v7m22-7v7M8 21v2m8-2v2"
+              /></svg
+            ><span
+              ><small>COMING TO ANDROID</small
+              ><strong id="download-status"
+                >Google Play 출시 준비 중</strong
+              ></span
+            ></button
+          ><a class="text-link" href="https://github.com/s22600080/bbok-alarm"
+            >소스 코드와 개발 현황 보기
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+          ></a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-row">
+          <div>
+            <a class="brand footer-brand" href="/">뾱알림</a>
+            <p>놓친 알림을, 다정하게 다시.</p>
+          </div>
+          <nav class="footer-links" aria-label="하단 메뉴">
+            <a href="/privacy.html">개인정보처리방침</a
+            ><a href="/mockups/">상호작용 시안</a
+            ><a href="https://github.com/s22600080/bbok-alarm">GitHub</a
+            ><a href="https://github.com/s22600080/bbok-alarm/issues"
+              >문의하기</a
+            >
+          </nav>
+        </div>
+        <p class="footer-bottom">
+          BBOK ALARM · Android 앱 개발 중 · 웹 체험은 가상 데이터만 사용합니다.
+        </p>
+      </div>
+    </footer>
+    <script>
+      // 진짜 알림을 읽지 않는 흉내다. 아무것도 저장하거나 보내지 않는다.
+      const $ = (id) => document.getElementById(id),
+        got = [];
+      document.querySelectorAll("#try button[data-app]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (!b.dataset.up) {
+              $("say").textContent =
+                "광고는 캐릭터가 나오지 않아요. 원래 알림창에만 남아요.";
+              return;
+            }
+            const line = b.dataset.app + " · " + b.dataset.text;
+            if (!got.includes(line)) got.unshift(line);
+            $("inbox").hidden = true;
+            $("pop").hidden = true;
+            void $("pop").offsetWidth;
+            $("pop").hidden = false;
+            $("say").textContent =
+              "중요한 알림이라 캐릭터가 튀어나왔어요. 캐릭터를 눌러 보세요.";
+          }),
+      );
+      $("pop").onclick = () => {
+        $("pop").hidden = true;
+        $("inbox").hidden = false;
+        $("inbox").replaceChildren(
+          ...got.map((t) =>
+            Object.assign(document.createElement("li"), { textContent: t }),
+          ),
+        );
+        $("say").textContent = "놓친 알림이 여기 모여 있어요.";
+        $("try").scrollIntoView({ block: "nearest" });
+      };
+    </script>
+  </body>
 </html>
