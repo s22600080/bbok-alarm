@@ -49,7 +49,7 @@ class DecorateActivity : Activity() {
             root.addView(headerRow())
 
             preview = FrameLayout(this).apply {
-                background = Ui.round(this@DecorateActivity, Ui.SOFT, 32)
+                background = Ui.craft(this@DecorateActivity, Ui.SOFT)
                 layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, d(236)).apply { topMargin = d(4) }
                 setOnTouchListener { v, ev -> moveSticker(v, ev) }
             }
@@ -63,7 +63,7 @@ class DecorateActivity : Activity() {
             tabsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, d(12), 0, 0) }
             root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabsRow) })
             subsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(d(4), d(4), 0, 0) }
-            root.addView(subsRow)
+            root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(subsRow) })
             content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, d(8), 0, 0) }
             root.addView(content)
 
@@ -117,9 +117,9 @@ class DecorateActivity : Activity() {
                 setTextColor(if (on) Ui.BG else Ui.INK)
                 setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 background = Ui.round(this@DecorateActivity, if (on) Ui.INK else Ui.CARD, 20)
-                minHeight = d(40); minimumHeight = d(40); minWidth = 0; minimumWidth = 0
+                minHeight = d(48); minimumHeight = d(48); minWidth = 0; minimumWidth = 0
                 setPadding(d(18), 0, d(18), 0)
-                layoutParams = Ui.lp(LinearLayout.LayoutParams.WRAP_CONTENT, d(40)).apply { marginEnd = d(8) }
+                layoutParams = Ui.lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = d(8) }
                 contentDescription = name + if (on) ", 선택됨" else ""
                 setOnClickListener { tab = i; renderTabs(); renderSubs(); renderContent() }
             })
@@ -168,13 +168,14 @@ class DecorateActivity : Activity() {
     private fun renderGrid(cat: String) {
         val opts = PartsData.OPTIONS.getValue(cat)
         val names = PartsData.NAMES.getValue(cat)
-        for (rowOpts in opts.chunked(4)) {
+        val columns = ((resources.displayMetrics.widthPixels / resources.displayMetrics.density - 40) / 88).toInt().coerceIn(2, 4)
+        for (rowOpts in opts.chunked(columns)) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(8) }
             }
             for (opt in rowOpts) row.addView(optionCell(cat, opt, names[opt] ?: opt))
-            repeat(4 - rowOpts.size) { row.addView(View(this).apply { layoutParams = Ui.lp(0, 1, 1f) }) }
+            repeat(columns - rowOpts.size) { row.addView(View(this).apply { layoutParams = Ui.lp(0, 1, 1f) }) }
             content.addView(row)
         }
     }
@@ -200,7 +201,7 @@ class DecorateActivity : Activity() {
         cell.addView(box)
         cell.addView(Ui.text(this, null, label, 12f, if (on) Ui.PRIMARY_DARK else Ui.MUTED, on).apply {
             gravity = Gravity.CENTER
-            maxLines = 1
+            maxLines = 2
             setPadding(0, d(4), 0, 0)
         })
         return cell
@@ -277,7 +278,7 @@ class DecorateActivity : Activity() {
                 progressTintList = ColorStateList.valueOf(Ui.PRIMARY)
             }
             splitTrack = false
-            layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, d(32))
+            layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, d(48))
             contentDescription = label
         }
         content.addView(bar)

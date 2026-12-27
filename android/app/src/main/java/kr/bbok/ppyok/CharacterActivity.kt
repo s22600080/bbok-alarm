@@ -83,7 +83,7 @@ class CharacterActivity : Activity() {
         Ui.screen(this) { root ->
             root.addView(Ui.header(this, "내 캐릭터"))
             root.addView(FrameLayout(this).apply {
-                background = Ui.round(this@CharacterActivity, Ui.SOFT, 32)
+                background = Ui.craft(this@CharacterActivity, Ui.SOFT)
                 layoutParams = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, d(220)).apply { topMargin = d(4) }
                 addView(CharacterView(this@CharacterActivity, CharacterStyle(now)).apply {
                     layoutParams = FrameLayout.LayoutParams(d(180), d(180), Gravity.CENTER)

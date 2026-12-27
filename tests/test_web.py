@@ -210,6 +210,34 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#show").inner_html(), chosen)
         self.assertTrue(self.page.locator("#say").inner_text())
 
+    def test_craft_night_mode_touch_targets_and_large_text(self):
+        for path in ["/", "/privacy.html", "/character/", "/ui/", "/mockups/"]:
+            for width in [320, 390, 768, 1440]:
+                with self.subTest(path=path, width=width):
+                    self.page.set_viewport_size({"width": width, "height": 950})
+                    self.visit(path)
+                    toggle = self.page.get_by_role("button", name="야간 모드", exact=True)
+                    self.assertEqual(toggle.get_attribute("aria-pressed"), "false")
+                    toggle.click()
+                    self.assertEqual(self.page.locator("html").get_attribute("data-theme"), "dark")
+                    self.assertEqual(toggle.get_attribute("aria-pressed"), "true")
+                    self.assertGreaterEqual(toggle.bounding_box()["height"], 44)
+                    self.page.evaluate("""() => {
+                        const sizes = Array.from(document.querySelectorAll('body *'))
+                            .filter(el => !(el instanceof SVGElement))
+                            .map(el => [el, parseFloat(getComputedStyle(el).fontSize)]);
+                        sizes.forEach(([el, size]) => el.style.fontSize = `${size * 1.5}px`);
+                    }""")
+                    self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    toggle.click()
+                    self.assertEqual(self.page.locator("html").get_attribute("data-theme"), "light")
+                    self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    if path == "/character/":
+                        for button in self.page.locator("#tabs button").all():
+                            self.assertGreaterEqual(button.bounding_box()["height"], 44)
+                            button.click()
+                            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     def test_keyboard_skip_link_and_reduced_motion(self):
         self.context.close()
         self.context = self.browser.new_context(reduced_motion="reduce")

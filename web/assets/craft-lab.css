@@ -1,0 +1,37 @@
+/* Historical interaction scripts remain untouched; this is a presentation skin. */
+:root { --bg: #fffaf0; --paper: #fffdf7; --white: #fffdf7; --ink: #211d25; --muted: #514957; --line: #211d25; --olive: #5543b8; --purple: #7c6cff; --purple2: #ded7ff; --lav: #ded7ff; --lavender: #ded7ff; --mint: #e7ff6e; --coral: #ff6b6b; --cream: #e7ff6e; --shadow: 4px 4px 0 #211d25; --radius: 14px; }
+* { box-sizing: border-box; }
+body { background: var(--bg) !important; color: var(--ink) !important; overflow-wrap: anywhere; }
+:where(main, section, div, header, nav) { min-width: 0; }
+button, input, select, summary, nav a { min-height: 44px; touch-action: manipulation; }
+button { border-radius: 9px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #5543b8; outline-offset: 4px; }
+.app-shell, .phone, .app { background: var(--bg) !important; }
+.card, .panel, .sheet, .modal, .bubble, .notice, .stat, .sim, .preview-banner { background: var(--paper) !important; color: var(--ink); border: 2px solid var(--line) !important; border-radius: 14px; box-shadow: var(--shadow) !important; }
+.primary, .primary-btn, .secondary-btn, .mini, .permission, .icon-btn, .actions button, .inbox-tabs button { border: 2px solid var(--line); border-radius: 9px; box-shadow: 3px 3px 0 #211d25; }
+.primary, .primary-btn { background: #7c6cff; color: #211d25; font-weight: 850; }
+.hero, .stage, .mascot-wrap, .preview-banner { background: #e7ff6e !important; border: 2px solid var(--line); border-radius: 14px; }
+.page-title, h1, h2, h3 { font-weight: 900; letter-spacing: -.05em; }
+.switch { width: 48px; min-height: 44px; height: 44px; padding: 8px 3px; border: 2px solid #211d25; border-radius: 8px; background: #ddd7e4; box-shadow: 3px 3px 0 #211d25; }
+.switch::after { width: 20px; height: 24px; border: 2px solid #211d25; border-radius: 4px; box-shadow: none; }
+.switch.on { background: #e7ff6e; } .switch.on::after { transform: translateX(18px); }
+.bottom { border-top: 2px solid var(--line); background: var(--paper); }
+.bottom .nav { min-width: 44px; min-height: 52px; }
+.text-btn, .gear, .nav, .sheet-head button { min-width: 44px; }
+.notice-row, .setting, .section-head, .top, .topline { flex-wrap: wrap; }
+.pill { white-space: normal; }
+[class~="bg-paper"] { background: var(--bg) !important; }
+[class~="bg-white"] { background: var(--paper) !important; }
+[class~="text-ink"] { color: var(--ink) !important; }
+[class~="text-muted"] { color: var(--muted) !important; }
+[class~="border-line"] { border-color: var(--line) !important; }
+[class~="bg-brand"] { background: #7c6cff !important; color: #211d25 !important; }
+[class~="bg-lavender"], [class~="bg-sage"] { background: #e7ff6e !important; color: #211d25 !important; }
+[class~="shadow-card"] { border: 2px solid var(--line); box-shadow: var(--shadow) !important; }
+@media (max-width: 560px) { .layout { grid-template-columns: minmax(0, 1fr); } .app { padding-inline: 14px; } .hero { flex-wrap: wrap; gap: 16px; } .stats { grid-template-columns: minmax(0, 1fr); } .toast { max-width: calc(100% - 28px); white-space: normal; } }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #211d25; --paper: #302936; --white: #302936; --ink: #fffaf0; --muted: #ddd4e3; --line: #fffaf0; --lav: #42365f; --lavender: #42365f; --cream: #455022; }
+  .hero, .stage, .mascot-wrap, .preview-banner { background: #455022 !important; }
+  [class~="bg-lavender"], [class~="bg-sage"] { background: #455022 !important; color: #fffaf0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

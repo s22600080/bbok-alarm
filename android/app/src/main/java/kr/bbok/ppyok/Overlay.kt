@@ -74,8 +74,8 @@ object Overlay {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(w, MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels - d(200), MeasureSpec.AT_MOST))
         }.apply {
-            background = Ui.round(a, Ui.CARD, 24)
-            elevation = d(8).toFloat()
+            background = Ui.craft(a, Ui.CARD)
+            elevation = 0f
             layoutParams = LinearLayout.LayoutParams(d(300), LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = d(8) }
             visibility = View.GONE
             addView(list)
@@ -213,7 +213,7 @@ object Overlay {
         urgent = items.any { it.grade == Classifier.A && it.state == Inbox.UNREAD }
         characterView?.setStyle(face(a, urgent))
         Ui.follow(a)
-        panel?.background = Ui.round(a, Ui.CARD, 24)
+        panel?.background = Ui.craft(a, Ui.CARD)
         badge?.apply {
             text = if (unread > 99) "99+" else "$unread"
             visibility = if (unread > 0) View.VISIBLE else View.GONE
@@ -245,7 +245,7 @@ object Overlay {
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(d(14), d(10), d(14), d(10))
-                background = Ui.round(a, Ui.SOFTER, 18)
+                background = Ui.craft(a, Ui.SOFTER)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = d(8) }
             }
             card.addView(Ui.text(a, null, Classifier.label(a, item.pkg), 12f, Ui.MUTED))
@@ -263,8 +263,8 @@ object Overlay {
                     textSize = 14f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     gravity = Gravity.CENTER
-                    setTextColor(if (filled) Color.WHITE else Ui.PRIMARY_DARK)
-                    background = Ui.round(a, if (filled) Ui.PRIMARY else Ui.SOFT, 14)
+                    setTextColor(if (filled) 0xFF211D25.toInt() else Ui.INK)
+                    background = Ui.craft(a, if (filled) Ui.PRIMARY else Ui.SOFT)
                     layoutParams = LinearLayout.LayoutParams(0, d(48), 1f).apply { marginEnd = d(8) }
                     setOnClickListener { run() }
                 })
