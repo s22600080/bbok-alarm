@@ -161,7 +161,8 @@ def _():
 @check('말투를 고르면 목록에서 한마디 한다')
 def _():
     start(); n = scroll_to('캐릭터 바꾸기'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('^츤데레 동반자$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); n = scroll_to('츤데레 동반자, 선택됨'); shot('19b-tone')
-    # Verify the actual notification copy, not the optional preview below the long character catalogue.
+    top(); scroll_to('예: 흥, 깜빡할까 봐')
+    # Also verify that the selected tone reaches a real notification bubble.
     sh('input keyevent HOME'); sms('Tone check', '5551111'); n = bubble(15)
     if not n: raise AssertionError('안 나왔다')
     sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1.5); shot('19c-tone-list'); x = windows()
