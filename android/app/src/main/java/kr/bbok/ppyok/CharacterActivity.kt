@@ -80,6 +80,7 @@ class CharacterActivity : Activity() {
 
     private fun render() {
         val now = Prefs.style(this).parts
+        val tone = Prefs.tone(this)
         Ui.screen(this) { root ->
             root.addView(Ui.header(this, "내 캐릭터"))
             root.addView(FrameLayout(this).apply {
@@ -104,6 +105,11 @@ class CharacterActivity : Activity() {
                     }
                 }
             })
+            root.addView(Ui.text(this, null, "현재 말투 미리보기", 13f, Ui.MUTED, true).apply { setPadding(d(4), d(16), 0, d(4)) })
+            root.addView(Ui.text(this, null, tone?.let { "예: " + it.line(3, false) } ?: "말투를 고르면 알림 문장을 여기에서 미리 볼 수 있어요.", 14f).apply {
+                setPadding(d(12), d(12), d(12), d(12))
+                background = Ui.round(this@CharacterActivity, Ui.CARD, 14, Ui.LINE, 1)
+            })
             root.addView(Ui.text(this, null, "바로 쓰는 캐릭터", 16f, bold = true).apply { setPadding(d(4), d(24), 0, d(10)) })
             for (three in ready.chunked(3)) {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -113,14 +119,12 @@ class CharacterActivity : Activity() {
             }
             root.addView(Ui.text(this, null, "말투", 16f, bold = true).apply { setPadding(d(4), d(16), 0, d(4)) })
             root.addView(Ui.text(this, null, "알림 목록 위에 캐릭터가 한마디 건네요", 13f, Ui.MUTED).apply { setPadding(d(4), 0, 0, d(10)) })
-            val tone = Prefs.tone(this)
             for (two in (listOf<Tone?>(null) + Tone.values()).chunked(2)) {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 for (t in two) row.addView(toneChip(t, t == tone))
                 repeat(2 - two.size) { row.addView(View(this).apply { layoutParams = Ui.lp(0, 1, 1f).apply { setMargins(d(4), 0, d(4), 0) } }) }
                 root.addView(row)
             }
-            if (tone != null) root.addView(Ui.text(this, null, "예: " + tone.line(3, false), 14f).apply { setPadding(d(4), d(4), 0, d(8)) })
         }
     }
 
