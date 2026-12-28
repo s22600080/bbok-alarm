@@ -108,7 +108,7 @@ class CharacterActivity : Activity() {
             root.addView(Ui.text(this, null, "현재 말투 미리보기", 13f, Ui.MUTED, true).apply { setPadding(d(4), d(16), 0, d(4)) })
             root.addView(Ui.text(this, null, tone?.let { "예: " + it.line(3, false) } ?: "말투를 고르면 알림 문장을 여기에서 미리 볼 수 있어요.", 14f).apply {
                 setPadding(d(12), d(12), d(12), d(12))
-                background = Ui.round(this@CharacterActivity, Ui.CARD, 14, Ui.LINE, 1)
+                background = Ui.round(this@CharacterActivity, Ui.CARD, 14, Ui.MUTED, 1)
             })
             root.addView(Ui.text(this, null, "바로 쓰는 캐릭터", 16f, bold = true).apply { setPadding(d(4), d(24), 0, d(10)) })
             for (three in ready.chunked(3)) {
