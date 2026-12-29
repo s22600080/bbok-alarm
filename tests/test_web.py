@@ -196,9 +196,20 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(page.locator("#inbox li").count(), 0, f"P{i:02d}: filtered inbox")
             else:
                 self.assertTrue(page.locator("#pop").is_visible(), f"P{i:02d}: notification panel")
-                page.locator("#pop").focus()
-                page.keyboard.press("Enter")
+                if i % 2:
+                    # Keyboard-only persona: activate the notification without a pointer.
+                    page.locator("#pop").focus()
+                    page.keyboard.press("Enter")
+                else:
+                    # Pointer-first persona: activate the visible notification panel.
+                    page.locator("#pop").click()
                 self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: inbox item")
+                if i % 5 == 0:
+                    # Notification-fatigued persona: repeated identical alerts must not duplicate.
+                    page.get_by_role("button", name=sample, exact=True).click()
+                    if page.locator("#pop").is_visible():
+                        page.locator("#pop").click()
+                    self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: duplicate alert")
             self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
                             f"P{i:02d}: overflow at {width}px")
             self.assertEqual(errors, [], f"P{i:02d}: JS errors")
