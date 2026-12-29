@@ -189,11 +189,16 @@ class BrowserTests(unittest.TestCase):
             page.on("request", lambda request: remote.append(request.url)
                     if not request.url.startswith(self.base) else None)
             page.goto(self.base + "/")
-            page.get_by_role("button", name="가족 문자", exact=True).click()
-            self.assertTrue(page.locator("#pop").is_visible(), f"P{i:02d}: notification panel")
-            page.locator("#pop").focus()
-            page.keyboard.press("Enter")
-            self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: inbox item")
+            sample = ("가족 문자", "배달 도착", "광고")[(i - 1) % 3]
+            page.get_by_role("button", name=sample, exact=True).click()
+            if sample == "광고":
+                self.assertTrue(page.locator("#pop").is_hidden(), f"P{i:02d}: filtered notification")
+                self.assertEqual(page.locator("#inbox li").count(), 0, f"P{i:02d}: filtered inbox")
+            else:
+                self.assertTrue(page.locator("#pop").is_visible(), f"P{i:02d}: notification panel")
+                page.locator("#pop").focus()
+                page.keyboard.press("Enter")
+                self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: inbox item")
             self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
                             f"P{i:02d}: overflow at {width}px")
             self.assertEqual(errors, [], f"P{i:02d}: JS errors")
