@@ -173,6 +173,33 @@ class BrowserTests(unittest.TestCase):
         self.page.reload()
         self.assertTrue(self.page.locator("#inbox").is_hidden())
 
+    def test_50_isolated_persona_sessions(self):
+        """Each persona gets a fresh browser context and a distinct device profile."""
+        for i in range(1, 51):
+            width = (320, 360, 390, 768, 1024, 1440)[(i - 1) % 6]
+            context = self.browser.new_context(
+                viewport={"width": width, "height": 900},
+                color_scheme="dark" if i % 2 else "light",
+                reduced_motion="reduce" if i % 3 == 0 else "no-preference",
+            )
+            page = context.new_page()
+            errors = []
+            remote = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("request", lambda request: remote.append(request.url)
+                    if not request.url.startswith(self.base) else None)
+            page.goto(self.base + "/")
+            page.get_by_role("button", name="가족 문자", exact=True).click()
+            self.assertTrue(page.locator("#pop").is_visible(), f"P{i:02d}: notification panel")
+            page.locator("#pop").focus()
+            page.keyboard.press("Enter")
+            self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: inbox item")
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
+                            f"P{i:02d}: overflow at {width}px")
+            self.assertEqual(errors, [], f"P{i:02d}: JS errors")
+            self.assertEqual(remote, [], f"P{i:02d}: unexpected network")
+            context.close()
+
     def test_layout_images_and_policy_navigation_at_six_widths(self):
         for path in ["/", "/privacy.html", "/character/", "/ui/", "/mockups/"]:
             self.visit(path)
