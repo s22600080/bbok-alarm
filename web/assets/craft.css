@@ -121,3 +121,8 @@ caption, th, td { border-color: var(--line); }
   .craft-bell { right: 12px; bottom: 38px; width: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.try-install { margin-top: 16px; }
+.try-install summary { cursor: pointer; font-weight: 800; min-height: 44px; }
+.try-install li { margin: 8px 0; }
+.try-install a { text-decoration: underline; overflow-wrap: anywhere; }
