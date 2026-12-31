@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL)))
         })
         holder.addView(row("저장된 알림 모두 지우기", "") { confirmDeleteAll() })
-        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장하고, 7일이 지나면 자동으로 지워요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요.", 12f, Ui.MUTED).apply {
+        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장해요. 7일 지난 기록은 앱을 열거나 새 알림이 올 때 정리돼요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요.", 12f, Ui.MUTED).apply {
             setPadding(d(4), d(12), d(4), 0)
         })
     }
