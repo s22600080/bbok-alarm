@@ -96,7 +96,7 @@ class MainActivity : Activity() {
         holder.addView(row("알림 접근", if (listenerGranted()) "켜짐" else "꺼짐") {
             disclose(
                 "알림 접근",
-                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 금융·보안 앱의 제목과 본문, 인증번호가 든 내용은 저장하지 않습니다."
+                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 기본 목록에 있는 금융·보안 앱과 인증번호가 든 내용은 저장하지 않지만, 모든 금융·보안 앱을 자동으로 찾지는 못합니다. 받은 알림에서 ⋯를 눌러 앱을 금융·보안 앱으로 지정하거나 차단할 수 있습니다."
             ) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
         holder.addView(row("다른 앱 위에 표시", if (Settings.canDrawOverlays(this)) "켜짐" else "꺼짐") {
