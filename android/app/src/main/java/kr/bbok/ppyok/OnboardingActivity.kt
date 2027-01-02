@@ -29,9 +29,9 @@ class OnboardingActivity : Activity() {
                 setPadding(0, d(16), 0, d(20))
             })
             row(root, "읽는 것", "앱 이름, 알림 제목과 본문, 도착 시각")
-            row(root, "보관", "이 기기 안에서 암호화해 7일 동안만")
+            row(root, "보관", "이 기기 안에서 암호화해 보관해요. 7일 지난 기록은 앱을 열거나 새 알림이 올 때 정리돼요.")
             row(root, "밖으로 보내지 않는 것", "전부요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요")
-            row(root, "금융·보안 앱", "알림 내용을 저장하지 않아요. 인증번호가 든 알림도요")
+            row(root, "금융·보안 앱", "기본 목록의 앱과 인증번호 알림은 내용을 저장하지 않아요. 모든 금융·보안 앱을 자동으로 찾지는 못해요. 놓친 앱은 받은 알림에서 ⋯를 눌러 금융·보안 앱으로 지정하거나 차단해 주세요.")
             root.addView(Ui.space(this, 20))
             root.addView(Ui.primaryButton(this, "동의하고 시작") {
                 Prefs.setOnboarded(this)

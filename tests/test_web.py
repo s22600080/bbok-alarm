@@ -173,6 +173,49 @@ class BrowserTests(unittest.TestCase):
         self.page.reload()
         self.assertTrue(self.page.locator("#inbox").is_hidden())
 
+    def test_50_isolated_persona_sessions(self):
+        """Each persona gets a fresh browser context and a distinct device profile."""
+        for i in range(1, 51):
+            width = (320, 360, 390, 768, 1024, 1440)[(i - 1) % 6]
+            context = self.browser.new_context(
+                viewport={"width": width, "height": 900},
+                color_scheme="dark" if i % 2 else "light",
+                reduced_motion="reduce" if i % 3 == 0 else "no-preference",
+            )
+            page = context.new_page()
+            errors = []
+            remote = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("request", lambda request: remote.append(request.url)
+                    if not request.url.startswith(self.base) else None)
+            page.goto(self.base + "/")
+            sample = ("가족 문자", "배달 도착", "광고")[(i - 1) % 3]
+            page.get_by_role("button", name=sample, exact=True).click()
+            if sample == "광고":
+                self.assertTrue(page.locator("#pop").is_hidden(), f"P{i:02d}: filtered notification")
+                self.assertEqual(page.locator("#inbox li").count(), 0, f"P{i:02d}: filtered inbox")
+            else:
+                self.assertTrue(page.locator("#pop").is_visible(), f"P{i:02d}: notification panel")
+                if i % 2:
+                    # Keyboard-only persona: activate the notification without a pointer.
+                    page.locator("#pop").focus()
+                    page.keyboard.press("Enter")
+                else:
+                    # Pointer-first persona: activate the visible notification panel.
+                    page.locator("#pop").click()
+                self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: inbox item")
+                if i % 5 == 0:
+                    # Notification-fatigued persona: repeated identical alerts must not duplicate.
+                    page.get_by_role("button", name=sample, exact=True).click()
+                    if page.locator("#pop").is_visible():
+                        page.locator("#pop").click()
+                    self.assertEqual(page.locator("#inbox li").count(), 1, f"P{i:02d}: duplicate alert")
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
+                            f"P{i:02d}: overflow at {width}px")
+            self.assertEqual(errors, [], f"P{i:02d}: JS errors")
+            self.assertEqual(remote, [], f"P{i:02d}: unexpected network")
+            context.close()
+
     def test_layout_images_and_policy_navigation_at_six_widths(self):
         for path in ["/", "/privacy.html", "/character/", "/ui/", "/mockups/"]:
             self.visit(path)

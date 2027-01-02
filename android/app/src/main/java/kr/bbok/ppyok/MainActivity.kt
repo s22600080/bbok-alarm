@@ -96,7 +96,7 @@ class MainActivity : Activity() {
         holder.addView(row("알림 접근", if (listenerGranted()) "켜짐" else "꺼짐") {
             disclose(
                 "알림 접근",
-                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 금융·보안 앱의 제목과 본문, 인증번호가 든 내용은 저장하지 않습니다."
+                "다른 앱에서 도착한 알림의 앱 이름, 제목, 본문, 시각을 읽어 중요한 알림을 골라 이 기기 안에 암호화해 저장합니다. 밖으로 보내지 않습니다. 기본 목록에 있는 금융·보안 앱과 인증번호가 든 내용은 저장하지 않지만, 모든 금융·보안 앱을 자동으로 찾지는 못합니다. 받은 알림에서 ⋯를 눌러 앱을 금융·보안 앱으로 지정하거나 차단할 수 있습니다."
             ) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
         holder.addView(row("다른 앱 위에 표시", if (Settings.canDrawOverlays(this)) "켜짐" else "꺼짐") {
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL)))
         })
         holder.addView(row("저장된 알림 모두 지우기", "") { confirmDeleteAll() })
-        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장하고, 7일이 지나면 자동으로 지워요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요.", 12f, Ui.MUTED).apply {
+        holder.addView(Ui.text(this, null, "받은 알림은 이 기기 안에서 암호화해 저장해요. 7일 지난 기록은 앱을 열거나 새 알림이 올 때 정리돼요. 이 앱은 인터넷을 쓰지 않아서 아무것도 밖으로 나가지 않아요.", 12f, Ui.MUTED).apply {
             setPadding(d(4), d(12), d(4), 0)
         })
     }
